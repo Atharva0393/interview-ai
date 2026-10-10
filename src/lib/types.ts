@@ -9,8 +9,13 @@ export type DocumentRole =
 export type DocumentStatus =
   | "uploading"
   | "processing"
+  | "extracting_text"
+  | "performing_ocr"
+  | "ocr_completed"
   | "indexed"
   | "requires_ocr"
+  | "ocr_failed"
+  | "insufficient_content"
   | "error";
 
 export interface ProcessedDocument {
@@ -22,6 +27,8 @@ export interface ProcessedDocument {
   extractedText: string;
   wordCount: number;
   status: DocumentStatus;
+  pageCount?: number;
+  extractionMethod?: "pdf-text" | "ocr" | "docx" | "txt" | "markdown";
   errorMessage?: string;
   uploadedAt: string;
   interviewId?: string;
@@ -38,6 +45,7 @@ export interface DocumentPassage {
 }
 
 export interface CandidateProfileAnalysis {
+  documentId?: string;
   fileName: string;
   uploadDate: string;
   score: number;
@@ -53,6 +61,29 @@ export interface CandidateProfileAnalysis {
   inferredDetails?: string[];
   isAiGenerated?: boolean;
   source?: "gemini" | "fallback";
+}
+
+export interface DocumentParseResponse {
+  success: boolean;
+  documentId?: string;
+  extractedText?: string;
+  wordCount?: number;
+  pageCount?: number;
+  extractionMethod?: "pdf-text" | "ocr" | "docx" | "txt" | "markdown";
+  requiresOcr?: boolean;
+  processingStatus:
+    | "success"
+    | "ocr_completed"
+    | "ocr_required"
+    | "ocr_failed"
+    | "unsupported"
+    | "empty"
+    | "error"
+    | "limit_exceeded";
+  errorCode?: string;
+  errorMessage?: string;
+  document?: ProcessedDocument;
+  passages?: DocumentPassage[];
 }
 
 export interface AIQuestion {

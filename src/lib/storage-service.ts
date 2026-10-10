@@ -58,14 +58,23 @@ export function saveProfileAnalysis(analysis: CandidateProfileAnalysis): void {
   }
 }
 
-export function loadSavedProfileAnalysis(): CandidateProfileAnalysis {
-  if (typeof window === "undefined") return MOCK_RESUME_ANALYSIS;
+export function loadSavedProfileAnalysis(): CandidateProfileAnalysis | null {
+  if (typeof window === "undefined") return null;
   try {
     const raw = localStorage.getItem(PROFILE_ANALYSIS_KEY);
-    if (!raw) return MOCK_RESUME_ANALYSIS;
+    if (!raw) return null;
     return JSON.parse(raw);
   } catch (e) {
-    return MOCK_RESUME_ANALYSIS;
+    return null;
+  }
+}
+
+export function clearProfileAnalysis(): void {
+  if (typeof window === "undefined") return;
+  try {
+    localStorage.removeItem(PROFILE_ANALYSIS_KEY);
+  } catch (e) {
+    console.error("Failed to clear profile analysis", e);
   }
 }
 

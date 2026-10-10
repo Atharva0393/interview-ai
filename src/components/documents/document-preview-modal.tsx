@@ -70,6 +70,24 @@ export function DocumentPreviewModal({ doc, onClose }: DocumentPreviewModalProps
             </div>
           )}
 
+          {doc.status === "insufficient_content" && (
+            <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-medium flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
+              <span>
+                Minimal extractable text detected ({doc.wordCount} words). This document may be blank or heavily scanned.
+              </span>
+            </div>
+          )}
+
+          {doc.status === "ocr_completed" && (
+            <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs font-medium flex items-center gap-2">
+              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+              <span>
+                Successfully extracted text via OCR ({doc.wordCount} words).
+              </span>
+            </div>
+          )}
+
           <div className="space-y-1">
             <label className="text-xs font-bold text-slate-900 block">Extracted Text Content</label>
             <div className="p-4 rounded-2xl bg-stone-50 border border-stone-200 text-xs text-slate-800 font-mono whitespace-pre-wrap leading-relaxed max-h-96 overflow-y-auto">

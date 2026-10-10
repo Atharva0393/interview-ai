@@ -61,10 +61,27 @@ export function DocumentList({ documents, onRemove, onPreview, className = "" }:
                       Indexed
                     </span>
                   )}
+                  {doc.status === "ocr_completed" && (
+                    <span className="inline-flex items-center gap-1 text-[9px] font-extrabold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
+                      <CheckCircle2 className="w-3 h-3 text-emerald-600" />
+                      OCR Extracted
+                    </span>
+                  )}
                   {doc.status === "requires_ocr" && (
                     <span className="inline-flex items-center gap-1 text-[9px] font-extrabold text-amber-800 bg-amber-50 px-2 py-0.5 rounded border border-amber-200">
                       <AlertCircle className="w-3 h-3 text-amber-600" />
                       Requires OCR
+                    </span>
+                  )}
+                  {doc.status === "insufficient_content" && (
+                    <span className="inline-flex items-center gap-1 text-[9px] font-extrabold text-amber-800 bg-amber-50 px-2 py-0.5 rounded border border-amber-200">
+                      <AlertCircle className="w-3 h-3 text-amber-600" />
+                      Minimal Text
+                    </span>
+                  )}
+                  {doc.extractionMethod && (
+                    <span className="text-[9px] font-mono text-slate-500 bg-stone-100 px-1.5 py-0.5 rounded border border-stone-200">
+                      {doc.extractionMethod.toUpperCase()}
                     </span>
                   )}
                 </div>

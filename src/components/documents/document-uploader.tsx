@@ -68,9 +68,12 @@ export function DocumentUploader({
     uploadAndProcessFile(file);
   };
 
+  const [processingStateText, setProcessingStateText] = useState<string>("Uploading document...");
+
   const uploadAndProcessFile = async (file: File) => {
     setIsUploading(true);
-    setUploadProgress(25);
+    setUploadProgress(20);
+    setProcessingStateText("Uploading document...");
 
     try {
       const formData = new FormData();
@@ -80,7 +83,13 @@ export function DocumentUploader({
         formData.append("interviewId", interviewId);
       }
 
-      setUploadProgress(60);
+      setUploadProgress(50);
+      setProcessingStateText(
+        file.name.endsWith(".pdf")
+          ? "Extracting PDF text (running OCR if scanned)..."
+          : "Extracting document text..."
+      );
+
       const res = await fetch("/api/documents/parse", {
         method: "POST",
         body: formData,
@@ -89,21 +98,29 @@ export function DocumentUploader({
       const data = await res.json();
       setUploadProgress(100);
 
-      if (!res.ok || !data.success) {
-        throw new Error(data.error || "Failed to process document");
+      if (!res.ok) {
+        throw new Error(data.errorMessage || data.error || "Failed to process document");
       }
 
-      const doc: ProcessedDocument = data.document;
-      saveDocumentToStorage(doc);
+      if (data.document) {
+        const doc: ProcessedDocument = data.document;
+        saveDocumentToStorage(doc);
 
-      if (doc.status === "requires_ocr") {
-        addToast("PDF text minimal. Scanned PDF detected (requires OCR).", "warning");
+        if (data.processingStatus === "ocr_completed") {
+          addToast(`OCR completed: extracted ${doc.wordCount} words from "${doc.name}"`, "success");
+        } else if (doc.status === "requires_ocr") {
+          addToast("PDF text minimal or blank. Document requires OCR.", "warning");
+        } else if (doc.status === "insufficient_content" || doc.wordCount === 0) {
+          addToast(`Document contains insufficient content (${doc.wordCount} words).`, "warning");
+        } else {
+          addToast(`Successfully processed "${doc.name}" (${doc.wordCount} words extracted)`, "success");
+        }
+
+        if (onDocumentProcessed) {
+          onDocumentProcessed(doc);
+        }
       } else {
-        addToast(`Successfully processed "${doc.name}" (${doc.wordCount} words extracted)`, "success");
-      }
-
-      if (onDocumentProcessed) {
-        onDocumentProcessed(doc);
+        throw new Error(data.errorMessage || "Failed to extract text from document");
       }
 
       setSelectedFile(null);
@@ -192,7 +209,10 @@ export function DocumentUploader({
         {isUploading ? (
           <div className="space-y-2 max-w-xs mx-auto">
             <p className="text-xs font-bold text-slate-900">
-              Extracting text from &ldquo;{selectedFile?.name}&rdquo;...
+              {processingStateText}
+            </p>
+            <p className="text-[10px] text-slate-500 truncate">
+              &ldquo;{selectedFile?.name}&rdquo;
             </p>
             <div className="w-full h-1.5 bg-stone-200 rounded-full overflow-hidden">
               <div
