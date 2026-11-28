@@ -1,31 +1,36 @@
 "use client";
 
-import React from "react";
+import React, { useState, useEffect } from "react";
 import { CheckCircle2, Award, Code, MessageSquare, Zap } from "lucide-react";
+import { loadSavedSessionResult } from "@/lib/storage-service";
+import { SessionResultReport } from "@/lib/types";
 
 export function StrengthsSection() {
-  const strengths = [
-    {
-      title: "Strong Technical Foundation",
-      desc: "You demonstrated a solid understanding of React, JavaScript, and frontend architecture.",
-      icon: Code,
-    },
-    {
-      title: "Clear Communication",
-      desc: "Your explanations were generally structured and easy to follow.",
-      icon: MessageSquare,
-    },
-    {
-      title: "Relevant Responses",
-      desc: "You stayed focused on the questions and provided contextually relevant answers.",
-      icon: CheckCircle2,
-    },
-    {
-      title: "Consistent Engagement",
-      desc: "Your simulated interview engagement indicators remained stable throughout the session.",
-      icon: Zap,
-    },
-  ];
+  const [result] = useState<SessionResultReport | null>(() => {
+    if (typeof window !== "undefined") {
+      return loadSavedSessionResult();
+    }
+    return null;
+  });
+
+  const rawStrengths = result?.strengths && result.strengths.length > 0
+    ? result.strengths.map((str, idx) => ({
+        title: `Demonstrated Strength ${idx + 1}`,
+        desc: str,
+        icon: idx % 2 === 0 ? Code : MessageSquare,
+      }))
+    : [
+        {
+          title: "Strong Technical Foundation",
+          desc: `Demonstrated understanding of core competencies for ${result?.role || "this role"}.`,
+          icon: Code,
+        },
+        {
+          title: "Clear Communication",
+          desc: "Explanations were structured and easy to follow.",
+          icon: MessageSquare,
+        },
+      ];
 
   return (
     <div className="p-6 rounded-2xl bg-white border border-[#e5e3de] shadow-2xs space-y-4">
@@ -35,7 +40,7 @@ export function StrengthsSection() {
       </h3>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        {strengths.map((item) => {
+        {rawStrengths.map((item) => {
           const Icon = item.icon;
           return (
             <div

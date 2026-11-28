@@ -1,31 +1,36 @@
 "use client";
 
-import React from "react";
+import React, { useState, useEffect } from "react";
 import { AlertTriangle, Target, Layers, Sliders, TrendingUp } from "lucide-react";
+import { loadSavedSessionResult } from "@/lib/storage-service";
+import { SessionResultReport } from "@/lib/types";
 
 export function ImprovementsSection() {
-  const improvements = [
-    {
-      title: "Improve Answer Structure",
-      desc: "Use a clearer structure such as Situation → Approach → Solution → Result.",
-      icon: Layers,
-    },
-    {
-      title: "Strengthen Confidence",
-      desc: "Reduce hesitation when explaining unfamiliar or challenging concepts.",
-      icon: TrendingUp,
-    },
-    {
-      title: "Expand Technical Examples",
-      desc: "Support answers with more real-world project examples.",
-      icon: Target,
-    },
-    {
-      title: "Improve Response Depth",
-      desc: "Go deeper when explaining technical decisions and trade-offs.",
-      icon: Sliders,
-    },
-  ];
+  const [result] = useState<SessionResultReport | null>(() => {
+    if (typeof window !== "undefined") {
+      return loadSavedSessionResult();
+    }
+    return null;
+  });
+
+  const rawImprovements = result?.areasForImprovement && result.areasForImprovement.length > 0
+    ? result.areasForImprovement.map((imp, idx) => ({
+        title: `Target Improvement ${idx + 1}`,
+        desc: imp,
+        icon: idx % 2 === 0 ? Sliders : Target,
+      }))
+    : [
+        {
+          title: "Expand Technical Depth",
+          desc: "Detail specific architectural trade-offs, edge cases, and performance considerations.",
+          icon: Sliders,
+        },
+        {
+          title: "Include Measurable Metrics",
+          desc: "Quantify real-world project results with latency, throughput, or user metrics.",
+          icon: Target,
+        },
+      ];
 
   return (
     <div className="p-6 rounded-2xl bg-white border border-[#e5e3de] shadow-2xs space-y-4">
@@ -35,7 +40,7 @@ export function ImprovementsSection() {
       </h3>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        {improvements.map((item) => {
+        {rawImprovements.map((item) => {
           const Icon = item.icon;
           return (
             <div

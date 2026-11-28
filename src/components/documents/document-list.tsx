@@ -12,12 +12,12 @@ interface DocumentListProps {
 }
 
 const ROLE_BADGES: Record<DocumentRole, { label: string; bg: string }> = {
-  candidate_resume: { label: "Resume", bg: "bg-slate-900 text-white border-slate-900" },
-  job_description: { label: "Job Description", bg: "bg-stone-200 text-slate-900 border-stone-300" },
-  interviewer_background: { label: "Interviewer", bg: "bg-stone-100 text-slate-800 border-stone-200" },
+  candidate_resume: { label: "Resume", bg: "bg-[#092C4C] text-white border-sky-900/40" },
+  job_description: { label: "Job Description", bg: "bg-sky-50 text-[#0879C9] border-sky-200" },
+  interviewer_background: { label: "Interviewer", bg: "bg-slate-100 text-slate-800 border-slate-200" },
   technical_docs: { label: "Tech Spec", bg: "bg-emerald-50 text-emerald-900 border-emerald-200" },
-  company_guidelines: { label: "Company Guidelines", bg: "bg-stone-100 text-slate-800 border-stone-200" },
-  knowledge_base: { label: "Knowledge Base", bg: "bg-stone-100 text-slate-800 border-stone-200" },
+  company_guidelines: { label: "Company Guidelines", bg: "bg-slate-100 text-slate-800 border-slate-200" },
+  knowledge_base: { label: "Knowledge Base", bg: "bg-slate-100 text-slate-800 border-slate-200" },
 };
 
 export function DocumentList({ documents, onRemove, onPreview, className = "" }: DocumentListProps) {

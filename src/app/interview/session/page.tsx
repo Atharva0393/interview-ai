@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { AppShell } from "@/components/layout/app-shell";
-import { MOCK_INTERVIEW_QUESTIONS_10 } from "@/components/interview/mock-interview-questions";
+import { getRoleFallbackQuestions } from "@/lib/role-blueprints";
 import { InterviewHeader } from "@/components/interview/interview-header";
 import { AIInterviewer } from "@/components/interview/ai-interviewer";
 import { QuestionPanel } from "@/components/interview/question-panel";
@@ -18,17 +18,18 @@ import { TextAnswerInput } from "@/components/interview/text-answer-input";
 import {
   AIAnswerEvaluation,
   AIQuestion,
-  SessionResultReport,
+  InterviewSessionConfig,
   QuestionSessionAnalytics,
   SpeechMetrics,
   GazeMetrics,
 } from "@/lib/types";
-import { loadSavedSessionConfig, saveSessionResult } from "@/lib/storage-service";
+import { loadSavedSessionConfig, saveSessionResult, loadSavedDocuments } from "@/lib/storage-service";
+import { generateOverallInterviewReport } from "@/lib/gemini-service";
+import { persistSessionReportToSupabase } from "@/lib/supabase";
 import {
   createAudioAnalyser,
   AudioAnalyserSession,
   calculateSpeechMetrics,
-  computeSpeechDeliveryScore,
 } from "@/lib/audio-analytics";
 import { GazeTrackerSession, FaceLandmarkResult } from "@/lib/gaze-estimation";
 import {
@@ -47,10 +48,37 @@ export default function InterviewSessionPage() {
   const [isPaused, setIsPaused] = useState(false);
   const [timerSeconds, setTimerSeconds] = useState(1200);
   const [isEndModalOpen, setIsEndModalOpen] = useState(false);
-  const [sessionRole, setSessionRole] = useState("Frontend Developer");
+  const [sessionRole, setSessionRole] = useState("Software Engineer");
+  const [sessionConfig, setSessionConfig] = useState<InterviewSessionConfig | null>(null);
 
   // Dynamic Session Questions from Setup
-  const [activeQuestions, setActiveQuestions] = useState<any[]>(MOCK_INTERVIEW_QUESTIONS_10);
+  const [activeQuestions, setActiveQuestions] = useState<any[]>(() => {
+    return getRoleFallbackQuestions("Software Engineer", "Intermediate").map((q, idx) => ({
+      id: q.id || `q_${idx}`,
+      number: idx + 1,
+      category: q.category || "Technical",
+      subcategory: q.competency || "Problem Solving",
+      question: q.question,
+      helperText: q.relevanceReason || "Answer using structured evidence.",
+      simulatedTranscript: "Candidate answer pending...",
+      expectedKeyPoints: q.expectedKeyPoints || [],
+      mockAnalysis: {
+        eyeContact: 85,
+        eyeStatus: "Good Focus",
+        facialEngagement: 88,
+        facialStatus: "Attentive",
+        posture: 92,
+        postureStatus: "Upright",
+        speechClarity: 87,
+        fluency: 84,
+        pace: "Normal Pace (140 wpm)",
+        tone: "Confident",
+        overallComm: 86,
+        confidence: 85,
+        engagement: "High",
+      },
+    }));
+  });
 
   // Candidate Answer State & AI Evaluations
   const [candidateAnswers, setCandidateAnswers] = useState<Record<string, string>>({});
@@ -87,38 +115,69 @@ export default function InterviewSessionPage() {
   // 1. Load Session Config on Mount
   useEffect(() => {
     const config = loadSavedSessionConfig();
-    if (config && config.questions && config.questions.length > 0) {
-      setSessionRole(config.role || "Software Engineer");
-      const mapped = config.questions.map((q: AIQuestion, idx: number) => ({
-        id: q.id || `q_${idx}`,
-        number: idx + 1,
-        category: q.category || "Technical",
-        subcategory: q.competency || "Problem Solving",
-        question: q.question,
-        helperText: q.relevanceReason || "Answer using structured evidence.",
-        simulatedTranscript: "Candidate answer pending...",
-        expectedKeyPoints: q.expectedKeyPoints || [],
-        mockAnalysis: {
-          eyeContact: 85,
-          eyeStatus: "Good Focus",
-          facialEngagement: 88,
-          facialStatus: "Attentive",
-          posture: 92,
-          postureStatus: "Upright",
-          speechClarity: 87,
-          fluency: 84,
-          pace: "Normal Pace (140 wpm)",
-          tone: "Confident",
-          overallComm: 86,
-          confidence: 85,
-          engagement: "High",
-        },
-      }));
-      setActiveQuestions(mapped);
-    }
+    setSessionConfig(config);
+    const role = config?.role || "Software Engineer";
+    const difficulty = config?.difficulty || "Intermediate";
+    setSessionRole(role);
+
+    const questionsToUse =
+      config && config.questions && config.questions.length > 0
+        ? config.questions
+        : getRoleFallbackQuestions(role, difficulty, config?.focusAreas);
+
+    const mapped = questionsToUse.map((q: AIQuestion, idx: number) => ({
+      id: q.id || `q_${idx}`,
+      number: idx + 1,
+      category: q.category || "Technical",
+      subcategory: q.competency || "Problem Solving",
+      question: q.question,
+      helperText: q.relevanceReason || "Answer using structured evidence.",
+      simulatedTranscript: "Candidate answer pending...",
+      expectedKeyPoints: q.expectedKeyPoints || [],
+      mockAnalysis: {
+        eyeContact: 85,
+        eyeStatus: "Good Focus",
+        facialEngagement: 88,
+        facialStatus: "Attentive",
+        posture: 92,
+        postureStatus: "Upright",
+        speechClarity: 87,
+        fluency: 84,
+        pace: "Normal Pace (140 wpm)",
+        tone: "Confident",
+        overallComm: 86,
+        confidence: 85,
+        engagement: "High",
+      },
+    }));
+    setActiveQuestions(mapped);
   }, []);
 
-  const currentQuestion = activeQuestions[currentQuestionIndex] || MOCK_INTERVIEW_QUESTIONS_10[0];
+  const currentQuestion = activeQuestions[currentQuestionIndex] || activeQuestions[0] || {
+    id: "q_0",
+    number: 1,
+    category: "Technical",
+    subcategory: "System Design",
+    question: "Explain the architecture of a high-concurrency system you worked on.",
+    helperText: "Focus on structure, trade-offs, and maintainability.",
+    simulatedTranscript: "Candidate answer pending...",
+    expectedKeyPoints: ["Clear architecture", "Trade-offs", "Best practices"],
+    mockAnalysis: {
+      eyeContact: 85,
+      eyeStatus: "Good Focus",
+      facialEngagement: 88,
+      facialStatus: "Attentive",
+      posture: 92,
+      postureStatus: "Upright",
+      speechClarity: 87,
+      fluency: 84,
+      pace: "Normal Pace (140 wpm)",
+      tone: "Confident",
+      overallComm: 86,
+      confidence: 85,
+      engagement: "High",
+    },
+  };
 
   // 2. Working Countdown Timer
   useEffect(() => {
@@ -318,9 +377,14 @@ export default function InterviewSessionPage() {
         body: JSON.stringify({
           questionId: qId,
           questionText: currentQuestion.question,
+          category: currentQuestion.category,
+          questionType: currentQuestion.questionType,
           expectedKeyPoints: currentQuestion.expectedKeyPoints || [],
           candidateAnswer: answerText,
           role: sessionRole,
+          seniority: sessionConfig?.difficulty || "Mid-Level",
+          difficulty: sessionConfig?.difficulty || "Intermediate",
+          isSkipped: !answerText || !answerText.trim(),
         }),
       });
 
@@ -355,128 +419,51 @@ export default function InterviewSessionPage() {
     stopSpokenSpeech();
 
     const evalList = Object.values(evaluations);
-    const avgScore =
-      evalList.length > 0
-        ? Math.round(
-            evalList.reduce(
-              (acc, curr) => acc + (curr.overallScore || curr.score || 80),
-              0
-            ) / evalList.length
-          )
-        : 84;
-
-    const strengthsList: string[] = evalList
-      .flatMap((e) => e.strengths || [])
-      .filter((s): s is string => Boolean(s));
-
-    const improvementsList: string[] = evalList
-      .flatMap((e) => e.improvements || [])
-      .filter((i): i is string => Boolean(i));
-
     const analyticsList = Object.values(questionAnalytics);
     const allSpeechMetrics = analyticsList
       .map((a) => a.speechMetrics)
       .filter((m): m is SpeechMetrics => Boolean(m));
-
-    // Phase 2: Compute session-wide speech delivery score
-    const speechDeliveryScore =
-      allSpeechMetrics.length > 0 ? computeSpeechDeliveryScore(allSpeechMetrics) : 84;
-
-    // Phase 2: Summarize WPM and Fillers
-    const validPaceMetrics = allSpeechMetrics.filter((m) => m.speakingRateWpm !== null);
-    const averageWpm =
-      validPaceMetrics.length > 0
-        ? Math.round(
-            validPaceMetrics.reduce((a, b) => a + (b.speakingRateWpm || 0), 0) /
-              validPaceMetrics.length
-          )
-        : 140;
-
-    const totalFillerWords = allSpeechMetrics.reduce((a, b) => a + b.fillerWordCount, 0);
-    const totalPauseCount = allSpeechMetrics.reduce((a, b) => a + b.pauseCount, 0);
-
-    const fillerFrequencies: Record<string, number> = {};
-    allSpeechMetrics.forEach((m) => {
-      Object.entries(m.fillerWords).forEach(([word, count]) => {
-        fillerFrequencies[word] = (fillerFrequencies[word] || 0) + count;
-      });
-    });
-
-    // Phase 2: Summarize Gaze Estimation
     const allGazeMetrics = analyticsList
       .map((a) => a.gazeMetrics)
       .filter((g): g is GazeMetrics => Boolean(g));
 
-    const validGazeMetrics = allGazeMetrics.filter((g) => g.screenDirectedPct !== null);
-    const overallScreenDirectedPct =
-      validGazeMetrics.length > 0
-        ? Math.round(
-            validGazeMetrics.reduce((a, b) => a + (b.screenDirectedPct || 0), 0) /
-              validGazeMetrics.length
-          )
-        : 86;
+    // Map activeQuestions to AIQuestion format
+    const mappedQuestions: AIQuestion[] = activeQuestions.map((q) => ({
+      id: q.id,
+      number: q.number,
+      question: q.question,
+      category: (q.category as any) || "Technical",
+      difficulty: (sessionConfig?.difficulty as any) || "Intermediate",
+      competency: q.subcategory || "General",
+      relevanceReason: q.helperText || "",
+      evidence: "",
+      expectedKeyPoints: q.expectedKeyPoints || [],
+      suggestedFollowUps: [],
+      questionType: q.questionType,
+    }));
 
-    const totalValidTrackingSec = Math.round(
-      allGazeMetrics.reduce((a, b) => a + b.validTrackingSec, 0) * 10
-    ) / 10;
-    const totalObservedSec = Math.round(
-      allGazeMetrics.reduce((a, b) => a + b.totalObservedSec, 0) * 10
-    ) / 10;
+    // Retrieve active resume if available for consistency checks
+    const docs = loadSavedDocuments();
+    const resumeDoc = docs.find((d) => d.role === "candidate_resume" && d.isActive !== false) || docs[0];
 
-    const resultReport: SessionResultReport = {
-      schemaVersion: 2,
-      overallScore: avgScore,
-      communicationScore: Math.min(95, Math.round((avgScore + speechDeliveryScore) / 2)),
-      speechDeliveryScore,
-      breakdown: {
-        technical: Math.min(95, avgScore + 4),
-        communication: Math.min(95, speechDeliveryScore),
-        problemSolving: Math.min(95, avgScore + 2),
-        behavioral: Math.min(95, avgScore - 2),
-      },
-      strengths:
-        strengthsList.length > 0
-          ? strengthsList
-          : [
-              "Structured technical explanations with clear reasoning",
-              "Effective use of real-world project context",
-            ],
-      areasForImprovement:
-        improvementsList.length > 0
-          ? improvementsList
-          : [
-              "Quantify business and performance impacts more specifically",
-              "Elaborate further on architectural trade-offs",
-            ],
-      questionEvaluations: evalList,
+    const resultReport = generateOverallInterviewReport({
+      sessionId: `session_${Date.now()}`,
+      role: sessionRole,
+      targetSeniority: sessionConfig?.difficulty || "Mid-Level",
+      difficulty: sessionConfig?.difficulty || "Intermediate",
+      durationSeconds: Math.max(0, 1200 - timerSeconds),
+      questions: mappedQuestions,
+      evaluations: evalList,
       questionAnalytics: analyticsList,
-      speechSummary: {
-        averageWpm,
-        totalFillerWords,
-        totalPauseCount,
-        fillerWordsFrequency: fillerFrequencies,
-        audioMeasurementQuality:
-          allSpeechMetrics.some((m) => m.audioQuality === "optimal")
-            ? "Optimal Web Audio telemetry"
-            : "Telemetry Ready",
-      },
-      gazeSummary: {
-        overallScreenDirectedPct,
-        validTrackingSeconds: totalValidTrackingSec,
-        totalInterviewSeconds: totalObservedSec,
-        trackingQuality:
-          allGazeMetrics.some((g) => g.trackingQuality === "optimal")
-            ? "MediaPipe Face Landmark tracking"
-            : "Calibrated Telemetry",
-        observationsSummary:
-          overallScreenDirectedPct >= 75
-            ? "Consistent screen-directed orientation maintained throughout key technical answers."
-            : "Intermittent head rotation observed during response pauses.",
-      },
-      completedAt: new Date().toISOString(),
-    };
+      speechMetrics: allSpeechMetrics,
+      gazeMetrics: allGazeMetrics,
+      candidateResumeText: resumeDoc?.extractedText,
+    });
 
     saveSessionResult(resultReport);
+    persistSessionReportToSupabase(resultReport).catch((err) => {
+      console.warn("Async Supabase report persistence error:", err);
+    });
     router.push("/interview/processing");
   };
 
@@ -496,8 +483,68 @@ export default function InterviewSessionPage() {
   };
 
   const handleSkip = () => {
+    const qId = currentQuestion.id;
+    setCandidateAnswers((prev) => ({ ...prev, [qId]: "" }));
+
+    const { speechMetrics, gazeMetrics } = captureCurrentQuestionAnalytics();
+    const isBehavioral = currentQuestion.category?.toLowerCase() === "behavioral" || currentQuestion.questionType?.toLowerCase() === "behavioral";
+
+    const skippedEval: AIAnswerEvaluation = {
+      questionId: qId,
+      questionText: currentQuestion.question,
+      candidateAnswer: "Question was skipped by candidate.",
+      category: currentQuestion.category,
+      questionType: currentQuestion.questionType,
+      isSkipped: true,
+      score: 0,
+      technicalScore: 0,
+      communicationScore: 0,
+      problemSolvingScore: 0,
+      conceptualScore: 0,
+      confidenceScore: 0,
+      relevanceScore: 0,
+      depthScore: 0,
+      keyPointsCovered: [],
+      keyPointsMissed: currentQuestion.expectedKeyPoints || ["Core concept explanation"],
+      missingConcepts: currentQuestion.expectedKeyPoints?.slice(0, 3) || ["Core concept explanation"],
+      starEvaluation: {
+        situation: false,
+        task: false,
+        action: false,
+        result: false,
+        applicable: isBehavioral,
+      },
+      feedback: "This question was skipped without an answer. In an actual interview, attempt to structure your initial thoughts rather than skipping.",
+      improvementTip: "Practice talking through initial thoughts when unsure to demonstrate structured problem-solving.",
+      strongerAnswerExample: `Example Strong Answer: When asked "${currentQuestion.question}", address: ${currentQuestion.expectedKeyPoints?.join(", ") || "core technical trade-offs"}.`,
+      recommendedTopics: [sessionRole ? `${sessionRole} Core Principles` : "Core Fundamentals"],
+      strengths: [],
+      improvements: ["Address all interview questions, even with partial reasoning or clarifying questions."],
+      roleCalibrationNotes: "Score 0 assigned due to skipped question without answer content.",
+      isAiGenerated: false,
+      source: "fallback",
+      submittedAt: new Date().toISOString(),
+      durationSeconds: 0,
+    };
+
+    setEvaluations((prev) => ({ ...prev, [qId]: skippedEval }));
+    setQuestionAnalytics((prev) => ({
+      ...prev,
+      [qId]: {
+        questionId: qId,
+        questionNumber: currentQuestion.number,
+        questionText: currentQuestion.question,
+        transcript: "",
+        speechMetrics,
+        gazeMetrics,
+        evaluation: skippedEval,
+      },
+    }));
+
     if (currentQuestionIndex < activeQuestions.length - 1) {
       setCurrentQuestionIndex(currentQuestionIndex + 1);
+    } else {
+      finalizeSessionAndNavigate();
     }
   };
 

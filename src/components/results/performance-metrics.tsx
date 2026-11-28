@@ -1,45 +1,104 @@
 "use client";
 
-import React from "react";
-import { Code, MessageSquare, Smile, CheckCircle, Activity, Brain } from "lucide-react";
+import React, { useState } from "react";
+import { Code, MessageSquare, CheckCircle, Activity, Brain, Layers } from "lucide-react";
+import { loadSavedSessionResult } from "@/lib/storage-service";
+import { SessionResultReport } from "@/lib/types";
 
 export function PerformanceMetrics() {
-  const metricCards = [
+  const [result] = useState<SessionResultReport | null>(() => {
+    if (typeof window !== "undefined") {
+      return loadSavedSessionResult();
+    }
+    return null;
+  });
+
+  const answeredCount = result?.questionsAnsweredCount ?? 0;
+  const hasEvidence = Boolean(result && answeredCount > 0);
+  const ratings = result?.categoryRatings;
+
+  const techKnowledge = hasEvidence ? (ratings?.technicalKnowledge ?? result?.technicalScore ?? null) : null;
+  const problemSolving = hasEvidence ? (ratings?.problemSolving ?? result?.problemSolvingScore ?? null) : null;
+  const communication = hasEvidence ? (ratings?.communication ?? result?.communicationScore ?? null) : null;
+  const practicalExp = hasEvidence ? (ratings?.practicalExperience ?? null) : null;
+  const completionPct = result
+    ? (ratings?.interviewCompletion ?? result.completionPercentage ?? 0)
+    : null;
+  const readiness = result
+    ? (ratings?.overallReadiness ?? result.overallReadinessScore ?? result.overallScore ?? 0)
+    : null;
+
+  const roleName = result?.role || "Target Role";
+
+  const metricCards: Array<{
+    title: string;
+    score: number | null;
+    insight: string;
+    icon: React.ElementType;
+  }> = [
     {
       title: "Technical Knowledge",
-      score: 88,
-      insight: "Strong understanding of core frontend concepts.",
+      score: techKnowledge,
+      insight:
+        techKnowledge === null
+          ? "Insufficient data — answer technical questions to compute rating."
+          : techKnowledge >= 80
+          ? `Strong grasp of core ${roleName} concepts and architecture.`
+          : `Identified growth areas in core ${roleName} principles.`,
       icon: Code,
     },
     {
+      title: "Problem Solving",
+      score: problemSolving,
+      insight:
+        problemSolving === null
+          ? "Insufficient data — no answered problem-solving evidence."
+          : problemSolving >= 80
+          ? "Structured technical reasoning and trade-off analysis."
+          : "Practice breaking down constraints and edge cases systematically.",
+      icon: Brain,
+    },
+    {
       title: "Communication",
-      score: 84,
-      insight: "Clear explanations with good response structure.",
+      score: communication,
+      insight:
+        communication === null
+          ? "Insufficient data — no transcript evidence captured."
+          : communication >= 80
+          ? "Clear explanations with structured terminology."
+          : "Work on structured responses and concise phrasing.",
       icon: MessageSquare,
     },
     {
-      title: "Confidence",
-      score: 81,
-      insight: "Generally confident, with room for stronger delivery.",
-      icon: Smile,
+      title: "Practical Experience",
+      score: practicalExp,
+      insight:
+        practicalExp === null
+          ? "Insufficient data — provide concrete implementation examples."
+          : practicalExp >= 80
+          ? "Demonstrated real-world implementation and production awareness."
+          : "Ground answers in concrete project architecture and metrics.",
+      icon: Layers,
     },
     {
-      title: "Response Relevance",
-      score: 87,
-      insight: "Responses remained focused and relevant.",
+      title: "Interview Completion",
+      score: completionPct,
+      insight:
+        completionPct === null
+          ? "Insufficient data."
+          : completionPct === 100
+          ? "All scheduled interview questions were attempted."
+          : `Completed ${result?.questionsAnsweredCount ?? 0} of ${result?.totalQuestionsCount ?? 0} questions.`,
       icon: CheckCircle,
     },
     {
-      title: "Speech Fluency",
-      score: 84,
-      insight: "Consistent pace with minimal hesitation.",
+      title: "Overall Readiness",
+      score: readiness,
+      insight:
+        readiness === null
+          ? "Insufficient data."
+          : result?.calculationFormula || "Weighted combination of Technical Performance (80%) and Completion (20%).",
       icon: Activity,
-    },
-    {
-      title: "Problem Solving",
-      score: 82,
-      insight: "Good approach to breaking down technical challenges.",
-      icon: Brain,
     },
   ];
 
@@ -65,15 +124,21 @@ export function PerformanceMetrics() {
               </div>
 
               <div className="flex items-baseline justify-between">
-                <div className="text-2xl font-extrabold text-slate-900">{item.score}%</div>
-                <span className="text-[10px] font-semibold text-slate-400">Benchmark: 80%</span>
+                {item.score !== null ? (
+                  <>
+                    <div className="text-2xl font-extrabold text-slate-900">{item.score}%</div>
+                    <span className="text-[10px] font-semibold text-slate-400">Benchmark: 80%</span>
+                  </>
+                ) : (
+                  <div className="text-sm font-bold text-slate-400">Insufficient data</div>
+                )}
               </div>
 
               {/* Progress Bar */}
               <div className="w-full h-2 bg-stone-100 rounded-full overflow-hidden p-0.5 border border-stone-200">
                 <div
                   className="h-full rounded-full bg-slate-900 transition-all duration-500"
-                  style={{ width: `${item.score}%` }}
+                  style={{ width: `${item.score ?? 0}%` }}
                 />
               </div>
 

@@ -1,33 +1,57 @@
 @import "tailwindcss";
 
+@theme {
+  --color-brand-blue-50: #f0f7fe;
+  --color-brand-blue-100: #ddedfd;
+  --color-brand-blue-200: #c2e2fc;
+  --color-brand-blue-300: #97d0fa;
+  --color-brand-blue-400: #65b8f6;
+  --color-brand-blue-500: #12a9e8;
+  --color-brand-blue-600: #0b8fd8;
+  --color-brand-blue-700: #0879c9;
+  --color-brand-blue-800: #073b68;
+  --color-brand-blue-900: #092c4c;
+  --color-brand-blue-950: #051a2e;
+
+  --color-brand-lime: #c7ff4d;
+  --color-brand-lime-hover: #d6ff73;
+  --color-brand-lime-light: #f4ffdf;
+
+  --color-brand-dark: #101820;
+  --color-brand-surface: #ffffff;
+  --color-brand-canvas: #f8fafc;
+  --color-brand-border: #e2e8f0;
+}
+
 @layer base {
   :root {
-    --bg-outer: #f5f4f1;
-    --bg-canvas: #f5f4f1;
+    --bg-outer: #f8fafc;
+    --bg-canvas: #f8fafc;
     --bg-surface: #ffffff;
-    --bg-surface-subtle: #ebe9e4;
-    --bg-sidebar: #171717;
+    --bg-surface-subtle: #f1f5f9;
+    --bg-sidebar: #092c4c;
 
-    --border-subtle: rgba(0, 0, 0, 0.07);
-    --border-dark: rgba(255, 255, 255, 0.08);
+    --brand-blue: #0879c9;
+    --brand-blue-vibrant: #0b8fd8;
+    --brand-blue-sky: #12a9e8;
+    --brand-blue-deep: #073b68;
+    --brand-navy: #092c4c;
+    --brand-lime: #c7ff4d;
+    --brand-lime-hover: #d6ff73;
 
-    --text-primary: #171717;
-    --text-secondary: #66645f;
-    --text-muted: #96938d;
+    --border-subtle: #e2e8f0;
+    --border-light: #e7ecf2;
 
-    --text-on-dark: #f5f4f1;
-    --text-on-dark-muted: #a3a19b;
-
-    --accent-dark: #111111;
-    --accent-emerald: #059669;
-    --accent-emerald-light: #ecfdf5;
+    --text-primary: #101828;
+    --text-secondary: #344054;
+    --text-muted: #64748b;
   }
 }
 
 body {
   background-color: var(--bg-canvas);
   color: var(--text-primary);
-  font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
+  font-family: var(--font-geist-sans), system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   min-height: 100vh;
   overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
@@ -39,53 +63,73 @@ body {
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: var(--bg-canvas);
+  background: #f8fafc;
 }
 ::-webkit-scrollbar-thumb {
-  background: #d4d0c7;
+  background: #cbd5e1;
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #b5b0a4;
+  background: #94a3b8;
 }
 
-/* Premium Monochrome Surface Card Styling */
-.soft-card {
+/* Sky Hero Gradient */
+.sky-hero-gradient {
+  background: linear-gradient(180deg, #0770bb 0%, #0879c9 25%, #0b8fd8 55%, #18aef0 80%, #48c4fa 100%);
+}
+
+/* Realistic Soft Cloud Atmosphere */
+.cloud-glow {
+  background: radial-gradient(ellipse at 50% 100%, rgba(255, 255, 255, 0.95) 0%, rgba(255, 255, 255, 0.75) 40%, rgba(255, 255, 255, 0) 75%);
+}
+
+.cloud-puff {
+  filter: blur(14px);
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.9) 0%, rgba(255, 255, 255, 0.4) 55%, rgba(255, 255, 255, 0) 80%);
+}
+
+/* Bento Card Presets */
+.bento-card-base {
+  border-radius: 1.75rem;
+  border: 1px solid var(--border-subtle);
   background-color: #ffffff;
-  border: 1px solid rgba(0, 0, 0, 0.06);
-  border-radius: 1.5rem;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.02), 0 1px 3px rgba(0, 0, 0, 0.03);
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.soft-card-hover {
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+.bento-card-base:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 30px -8px rgba(8, 121, 201, 0.08), 0 4px 12px -2px rgba(15, 23, 42, 0.04);
 }
 
-.soft-card-hover:hover {
-  border-color: rgba(0, 0, 0, 0.15);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.06), 0 2px 6px rgba(0, 0, 0, 0.03);
-  transform: translateY(-1px);
-}
-
-/* Clean Editorial Text Styling */
-.text-gradient-primary {
-  color: #171717;
-}
-
-.text-gradient-violet {
-  color: #111111;
-}
-
-/* Restrained pulse animation */
-@keyframes pulseGlow {
+/* Restrained animations */
+@keyframes floatSlow {
   0%, 100% {
-    opacity: 1;
+    transform: translateY(0px);
   }
   50% {
-    opacity: 0.6;
+    transform: translateY(-8px);
   }
 }
 
-.animate-pulse-glow {
-  animation: pulseGlow 3s ease-in-out infinite;
+.animate-float-slow {
+  animation: floatSlow 6s ease-in-out infinite;
+}
+
+@keyframes marquee {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-marquee {
+  display: flex;
+  width: max-content;
+  animation: marquee 30s linear infinite;
+}
+
+.animate-marquee:hover {
+  animation-play-state: paused;
 }

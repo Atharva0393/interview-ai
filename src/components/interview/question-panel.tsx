@@ -37,10 +37,10 @@ export function QuestionPanel({
       <div className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
-            <span className="px-3 py-1 rounded-full bg-slate-900 text-white text-xs font-bold">
+            <span className="px-3 py-1 rounded-full bg-[#092C4C] text-[#C7FF4D] text-xs font-black">
               Question {question.number}
             </span>
-            <span className="px-3 py-1 rounded-full bg-stone-100 text-slate-700 border border-stone-200 text-xs font-semibold">
+            <span className="px-3 py-1 rounded-full bg-sky-50 text-[#0879C9] border border-sky-100 text-xs font-bold">
               {question.category} • {question.subcategory || question.competency || "Technical"}
             </span>
           </div>
@@ -51,10 +51,10 @@ export function QuestionPanel({
               <button
                 type="button"
                 onClick={isSpeakingQuestion ? onStopSpeaking : onSpeakQuestion}
-                className={`px-3 py-1.5 rounded-xl border text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer shadow-2xs ${
+                className={`px-3 py-1.5 rounded-full border text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer shadow-2xs ${
                   isSpeakingQuestion
-                    ? "bg-slate-900 text-white border-slate-900 animate-pulse"
-                    : "bg-stone-50 hover:bg-stone-100 text-slate-700 border-stone-200"
+                    ? "bg-[#092C4C] text-white border-[#092C4C] animate-pulse"
+                    : "bg-[#F8FAFC] hover:bg-sky-50 text-[#0879C9] border-slate-200"
                 }`}
                 title={isSpeakingQuestion ? "Stop speaking" : "Read question aloud"}
               >
@@ -65,7 +65,7 @@ export function QuestionPanel({
                   </>
                 ) : (
                   <>
-                    <Volume2 className="w-3.5 h-3.5 text-slate-900" />
+                    <Volume2 className="w-3.5 h-3.5 text-[#0879C9]" />
                     <span>Read Aloud</span>
                   </>
                 )}
@@ -96,15 +96,15 @@ export function QuestionPanel({
       {/* Real-time Voice Capture Waveform & Live Transcript Box */}
       <div className="space-y-4 pt-4 border-t border-stone-100">
         {/* Microphone Status & Live Dynamic Audio Waveform */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between p-3.5 rounded-2xl bg-stone-50 border border-stone-200 gap-3">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between p-3.5 rounded-2xl bg-[#F8FAFC] border border-slate-200 gap-3">
           <div className="flex items-center gap-3">
             <button
               type="button"
               onClick={onToggleMic}
               className={`w-9 h-9 rounded-xl flex items-center justify-center transition-colors cursor-pointer shrink-0 shadow-2xs ${
                 isMicActive && !isPaused
-                  ? "bg-slate-900 text-white"
-                  : "bg-stone-200 text-slate-600 hover:bg-stone-300"
+                  ? "bg-[#0879C9] text-white"
+                  : "bg-slate-200 text-slate-600 hover:bg-slate-300"
               }`}
               title={isMicActive ? "Mute Microphone" : "Enable Microphone"}
             >
@@ -134,10 +134,10 @@ export function QuestionPanel({
               return (
                 <div
                   key={i}
-                  className="w-1 bg-slate-900 rounded-full transition-all duration-150"
+                  className="w-1 bg-gradient-to-t from-[#0879C9] to-[#C7FF4D] rounded-full transition-all duration-150"
                   style={{
                     height: isMicActive && !isPaused ? `${barHeight}%` : "15%",
-                    opacity: isMicActive && !isPaused ? 0.9 : 0.3,
+                    opacity: isMicActive && !isPaused ? 0.95 : 0.3,
                   }}
                 />
               );

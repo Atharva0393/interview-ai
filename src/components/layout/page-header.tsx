@@ -34,10 +34,10 @@ export function PageHeader() {
   };
 
   return (
-    <header className="hidden md:flex h-16 px-8 items-center justify-between border-b border-stone-200/80 bg-[#f5f4f1]/90 backdrop-blur-md sticky top-0 z-30">
+    <header className="hidden md:flex h-16 px-8 items-center justify-between border-b border-slate-200/80 bg-white/90 backdrop-blur-md sticky top-0 z-30">
       {/* Page Title & Breadcrumb */}
       <div>
-        <h1 className="text-base font-bold text-slate-900 tracking-tight flex items-center gap-2">
+        <h1 className="text-base font-extrabold text-slate-900 tracking-tight flex items-center gap-2">
           {meta.title}
         </h1>
         <p className="text-xs text-slate-500 font-normal mt-0.5">{meta.subtitle}</p>
@@ -46,46 +46,46 @@ export function PageHeader() {
       {/* Top Header Utilities */}
       <div className="flex items-center gap-4">
         {/* Search Input Bar */}
-        <div className="relative w-60 hidden xl:block" onClick={handleSearchClick}>
+        <div className="relative w-64 hidden xl:block" onClick={handleSearchClick}>
           <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             placeholder="Search questions, roles..."
             readOnly
             aria-label="Search questions and roles"
-            className="w-full bg-white border border-stone-200/80 rounded-xl pl-9 pr-8 py-1.5 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900 cursor-pointer shadow-2xs transition-all hover:border-slate-400"
+            className="w-full bg-[#F8FAFC] border border-slate-200 rounded-xl pl-9 pr-8 py-1.5 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0879C9] cursor-pointer shadow-2xs transition-all hover:border-slate-300"
           />
-          <div className="absolute right-2.5 top-1/2 -translate-y-1/2 flex items-center gap-0.5 text-[9px] font-mono text-slate-400 bg-stone-100 px-1.5 py-0.5 rounded border border-stone-200 pointer-events-none">
+          <div className="absolute right-2.5 top-1/2 -translate-y-1/2 flex items-center gap-0.5 text-[9px] font-mono text-slate-400 bg-white px-1.5 py-0.5 rounded border border-slate-200 pointer-events-none">
             <Command className="w-2.5 h-2.5" />
             <span>K</span>
           </div>
         </div>
 
         {/* AI Status Badge */}
-        <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-stone-900 text-white border border-stone-800">
+        <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-[#092C4C] text-white border border-sky-900/60 shadow-xs">
           <span className="relative flex h-2 w-2">
             <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-            <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+            <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-400"></span>
           </span>
-          <span className="text-xs font-semibold flex items-center gap-1">
-            <Sparkles className="w-3 h-3 text-stone-300 fill-current" />
-            AI Ready
+          <span className="text-xs font-bold flex items-center gap-1">
+            <Sparkles className="w-3 h-3 text-[#C7FF4D] fill-current" />
+            AI Online
           </span>
         </div>
 
         {/* Notifications Icon */}
         <button
           onClick={handleBellClick}
-          className="relative p-2 rounded-xl bg-white border border-stone-200 text-slate-600 hover:text-slate-900 hover:border-slate-400 transition-colors shadow-2xs focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:outline-none cursor-pointer"
+          className="relative p-2 rounded-xl bg-white border border-slate-200 text-slate-600 hover:text-slate-900 hover:border-slate-400 transition-colors shadow-2xs focus-visible:ring-2 focus-visible:ring-[#0879C9] focus-visible:outline-none cursor-pointer"
           aria-label="Notifications"
         >
           <Bell className="w-3.5 h-3.5" />
-          <span className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-slate-900"></span>
+          <span className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-[#0879C9]"></span>
         </button>
 
         {/* User Mini Card */}
-        <div className="flex items-center gap-2 pl-2 border-l border-stone-200">
-          <div className="w-7 h-7 rounded-full bg-slate-900 flex items-center justify-center text-xs font-bold text-white shadow-2xs">
+        <div className="flex items-center gap-2.5 pl-3 border-l border-slate-200">
+          <div className="w-7 h-7 rounded-full bg-[#0879C9] flex items-center justify-center text-xs font-bold text-white shadow-2xs">
             {MOCK_USER_PROFILE.name.charAt(0)}
           </div>
           <span className="text-xs font-bold text-slate-800 hidden lg:inline-block">

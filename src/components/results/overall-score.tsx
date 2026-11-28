@@ -6,31 +6,50 @@ import { loadSavedSessionResult } from "@/lib/storage-service";
 import { SessionResultReport } from "@/lib/types";
 
 export function OverallScore() {
-  const [result, setResult] = useState<SessionResultReport | null>(null);
+  const [result] = useState<SessionResultReport | null>(() => {
+    if (typeof window !== "undefined") {
+      return loadSavedSessionResult();
+    }
+    return null;
+  });
   const [animatedScore, setAnimatedScore] = useState(0);
 
   useEffect(() => {
-    const saved = loadSavedSessionResult();
-    if (saved) {
-      setResult(saved);
+    const targetScore = result ? (result.overallReadinessScore ?? result.overallScore) : 0;
+    if (targetScore === 0) {
+      return;
     }
 
-    const targetScore = saved ? saved.overallScore : 84;
     const timer = setInterval(() => {
       setAnimatedScore((prev) => {
-        if (prev < targetScore) return prev + 2;
+        if (prev < targetScore) return Math.min(targetScore, prev + 2);
         clearInterval(timer);
         return targetScore;
       });
-    }, 25);
+    }, 20);
 
     return () => clearInterval(timer);
-  }, []);
+  }, [result]);
 
-  const technical = result?.breakdown?.technical ?? 88;
-  const communication = result?.breakdown?.communication ?? 84;
-  const problemSolving = result?.breakdown?.problemSolving ?? 85;
-  const behavioral = result?.breakdown?.behavioral ?? 81;
+  const techPerf = result?.technicalPerformanceOnAnswered ?? result?.technicalScore ?? 0;
+  const completionPct = result?.completionPercentage ?? (
+    result?.totalQuestionsCount
+      ? Math.round(((result.questionsAnsweredCount || 0) / result.totalQuestionsCount) * 100)
+      : 0
+  );
+  const communication = result?.categoryRatings?.communication ?? result?.communicationScore ?? null;
+  const problemSolving = result?.categoryRatings?.problemSolving ?? result?.problemSolvingScore ?? null;
+  const skippedCount = result?.questionsSkippedCount ?? 0;
+
+  const classification = animatedScore >= 85
+    ? "Senior Ready • Strong Performance"
+    : animatedScore >= 70
+    ? "Interview Ready • Solid Competency"
+    : animatedScore >= 50
+    ? "Developing • Targeted Practice Needed"
+    : animatedScore > 0
+    ? "Foundational • Significant Knowledge Gaps"
+    : "Incomplete • Questions Skipped";
 
   return (
     <div className="p-6 sm:p-8 rounded-3xl bg-white border border-stone-200/80 shadow-2xs space-y-6">
@@ -39,7 +58,7 @@ export function OverallScore() {
         <div className="space-y-3 max-w-xl">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-xs font-bold text-emerald-800">
             <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
-            <span>Performance Classification: {animatedScore >= 80 ? "Strong Performance" : "Developing Performance"}</span>
+            <span>{classification}</span>
           </div>
 
           <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
@@ -47,23 +66,33 @@ export function OverallScore() {
           </h2>
 
           <p className="text-xs sm:text-sm text-slate-600 font-normal leading-relaxed">
-            You demonstrated solid technical understanding and clear communication throughout the interview. You are demonstrating a good level of interview readiness; with focused improvement in a few areas, you can further strengthen your overall performance.
+            {result?.questionsSkippedCount && result.questionsSkippedCount > 0
+              ? `You answered ${result.questionsAnsweredCount} out of ${result.totalQuestionsCount} questions. Skipped questions scored 0% and reduced overall readiness. Review the specific feedback below to target unattempted areas.`
+              : animatedScore >= 80
+              ? `Demonstrated strong domain competence for ${result?.role || "this role"} with structured communication and solid technical depth.`
+              : `Demonstrated foundational knowledge. Targeted preparation on identified missing concepts will raise your interview readiness.`}
           </p>
 
           <div className="pt-2 flex flex-wrap gap-2 text-xs font-bold">
-            <span className="px-3 py-1.5 rounded-xl bg-stone-100 text-slate-900 border border-stone-200">
-              Technical: <strong className="text-slate-900">{technical}%</strong>
+            <span className="px-3 py-1.5 rounded-full bg-sky-50 text-[#0879C9] border border-sky-100">
+              Technical Performance: <strong>{techPerf}%</strong>
             </span>
-            <span className="px-3 py-1.5 rounded-xl bg-stone-100 text-slate-900 border border-stone-200">
-              Communication: <strong className="text-slate-900">{communication}%</strong>
+            <span className="px-3 py-1.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">
+              Interview Completion: <strong>{completionPct}%</strong>
             </span>
-            <span className="px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200">
-              Problem Solving: <strong className="text-slate-900">{problemSolving}%</strong>
+            <span className="px-3 py-1.5 rounded-full bg-sky-50 text-[#0879C9] border border-sky-100">
+              Communication: <strong>{communication !== null ? `${communication}%` : "Insufficient data"}</strong>
             </span>
-            <span className="px-3 py-1.5 rounded-xl bg-stone-100 text-slate-800 border border-stone-200">
-              Behavioral: <strong className="text-slate-900">{behavioral}%</strong>
+            <span className="px-3 py-1.5 rounded-full bg-slate-100 text-slate-800 border border-slate-200">
+              Problem Solving: <strong>{problemSolving !== null ? `${problemSolving}%` : "Insufficient data"}</strong>
             </span>
           </div>
+
+          {result?.calculationFormula && (
+            <p className="text-[11px] font-medium text-slate-500 pt-1">
+              Formula (80% Technical + 20% Completion): <span className="font-mono text-slate-700">{result.calculationFormula}</span>
+            </p>
+          )}
         </div>
 
         {/* Right Animated Circular Score Visualization */}
@@ -75,7 +104,7 @@ export function OverallScore() {
                 cx="50"
                 cy="50"
                 r="42"
-                stroke="#f4f3ef"
+                stroke="#e2e8f0"
                 strokeWidth="8"
                 fill="transparent"
               />
@@ -83,7 +112,7 @@ export function OverallScore() {
                 cx="50"
                 cy="50"
                 r="42"
-                stroke="#111111"
+                stroke="#0879C9"
                 strokeWidth="8"
                 fill="transparent"
                 strokeDasharray="264"

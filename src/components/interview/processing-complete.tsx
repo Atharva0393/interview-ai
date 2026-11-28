@@ -6,18 +6,18 @@ import { CheckCircle2, ArrowRight, ShieldCheck, Award } from "lucide-react";
 
 export function ProcessingComplete() {
   return (
-    <div className="p-8 sm:p-10 rounded-3xl bg-white border border-stone-200/80 shadow-2xs text-center space-y-6 animate-in zoom-in-95 duration-400 max-w-2xl mx-auto">
-      <div className="w-16 h-16 rounded-2xl bg-emerald-50 border border-emerald-200 p-0.5 mx-auto flex items-center justify-center text-emerald-600 shadow-2xs">
+    <div className="p-8 sm:p-12 rounded-3xl bg-white border border-slate-200/90 shadow-md text-center space-y-6 animate-in zoom-in-95 duration-400 max-w-2xl mx-auto">
+      <div className="w-16 h-16 rounded-2xl bg-emerald-50 border border-emerald-200 p-0.5 mx-auto flex items-center justify-center text-emerald-600 shadow-sm">
         <CheckCircle2 className="w-8 h-8" />
       </div>
 
       <div className="space-y-2">
-        <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-xs font-bold text-emerald-800">
+        <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-xs font-black text-emerald-800">
           <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
           <span>Synthesis Complete • 100% Analysis Ready</span>
         </div>
 
-        <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+        <h2 className="text-2xl sm:text-3xl lg:text-4xl font-black text-slate-900 tracking-tight">
           Your Performance Report Is Ready
         </h2>
 
@@ -29,11 +29,11 @@ export function ProcessingComplete() {
       <div className="pt-2">
         <Link
           href="/results"
-          className="inline-flex items-center justify-center gap-2.5 px-8 py-4 rounded-xl font-bold text-xs bg-slate-900 hover:bg-black text-white shadow-xs hover:scale-[1.01] active:scale-[0.99] transition-all cursor-pointer"
+          className="inline-flex items-center justify-center gap-2.5 px-8 py-4 rounded-full font-black text-xs sm:text-sm bg-[#C7FF4D] hover:bg-[#D6FF73] text-[#092C4C] shadow-md hover:scale-[1.02] active:scale-[0.98] transition-all cursor-pointer"
         >
           <Award className="w-4 h-4" />
           <span>View My Results</span>
-          <ArrowRight className="w-4 h-4" />
+          <ArrowRight className="w-4 h-4 ml-1" />
         </Link>
       </div>
     </div>

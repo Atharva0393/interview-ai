@@ -11,6 +11,7 @@ interface DocumentUploaderProps {
   defaultRole?: DocumentRole;
   interviewId?: string;
   onDocumentProcessed?: (doc: ProcessedDocument) => void;
+  onInspectDocument?: (doc: ProcessedDocument) => void;
   className?: string;
 }
 
@@ -45,6 +46,7 @@ export function DocumentUploader({
   defaultRole = "candidate_resume",
   interviewId,
   onDocumentProcessed,
+  onInspectDocument,
   className = "",
 }: DocumentUploaderProps) {
   const [selectedRole, setSelectedRole] = useState<DocumentRole>(defaultRole);
@@ -52,6 +54,7 @@ export function DocumentUploader({
   const [isUploading, setIsUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [lastUploadedDoc, setLastUploadedDoc] = useState<ProcessedDocument | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { addToast } = useToast();
@@ -105,6 +108,7 @@ export function DocumentUploader({
       if (data.document) {
         const doc: ProcessedDocument = data.document;
         saveDocumentToStorage(doc);
+        setLastUploadedDoc(doc);
 
         if (data.processingStatus === "ocr_completed") {
           addToast(`OCR completed: extracted ${doc.wordCount} words from "${doc.name}"`, "success");
@@ -158,11 +162,11 @@ export function DocumentUploader({
               onClick={() => setSelectedRole(roleKey)}
               className={`p-2.5 rounded-xl border text-left transition-all text-xs font-medium cursor-pointer ${
                 selectedRole === roleKey
-                  ? "bg-slate-900 text-white border-slate-900 shadow-2xs"
-                  : "bg-stone-50 text-slate-700 border-stone-200 hover:border-slate-400"
+                  ? "bg-[#0879C9] text-white border-[#0879C9] shadow-sm font-bold"
+                  : "bg-[#F8FAFC] text-slate-700 border-slate-200 hover:border-[#0879C9]/50"
               }`}
             >
-              <div className="font-bold truncate">{ROLE_LABELS[roleKey].label}</div>
+              <div className="truncate">{ROLE_LABELS[roleKey].label}</div>
             </button>
           ))}
         </div>
@@ -180,10 +184,10 @@ export function DocumentUploader({
         onDragLeave={() => setIsDragging(false)}
         onDrop={handleDrop}
         onClick={() => fileInputRef.current?.click()}
-        className={`p-8 rounded-2xl border-2 border-dashed text-center transition-all cursor-pointer space-y-3 ${
+        className={`p-8 rounded-3xl border-2 border-dashed text-center transition-all cursor-pointer space-y-3 ${
           isDragging
-            ? "border-slate-900 bg-stone-100"
-            : "border-stone-300 hover:border-slate-500 bg-stone-50/60"
+            ? "border-[#0879C9] bg-sky-50"
+            : "border-slate-300 hover:border-[#0879C9]/60 bg-[#F8FAFC]"
         }`}
       >
         <input
@@ -198,11 +202,11 @@ export function DocumentUploader({
           }}
         />
 
-        <div className="w-12 h-12 rounded-2xl bg-white border border-stone-200 text-slate-900 flex items-center justify-center mx-auto shadow-2xs">
+        <div className="w-12 h-12 rounded-2xl bg-white border border-slate-200 text-[#0879C9] flex items-center justify-center mx-auto shadow-sm">
           {isUploading ? (
-            <Loader2 className="w-6 h-6 animate-spin text-slate-900" />
+            <Loader2 className="w-6 h-6 animate-spin text-[#0879C9]" />
           ) : (
-            <Upload className="w-6 h-6 text-slate-900" />
+            <Upload className="w-6 h-6 text-[#0879C9]" />
           )}
         </div>
 
@@ -214,9 +218,9 @@ export function DocumentUploader({
             <p className="text-[10px] text-slate-500 truncate">
               &ldquo;{selectedFile?.name}&rdquo;
             </p>
-            <div className="w-full h-1.5 bg-stone-200 rounded-full overflow-hidden">
+            <div className="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
               <div
-                className="h-full bg-slate-900 transition-all duration-300"
+                className="h-full bg-gradient-to-r from-[#0879C9] to-[#C7FF4D] transition-all duration-300"
                 style={{ width: `${uploadProgress}%` }}
               />
             </div>
@@ -235,9 +239,87 @@ export function DocumentUploader({
 
       {/* Error Message */}
       {errorMsg && (
-        <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-800 text-xs font-medium flex items-center gap-2">
-          <AlertCircle className="w-4 h-4 text-red-600 shrink-0" />
-          <span>{errorMsg}</span>
+        <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-800 text-xs font-medium flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 text-red-600 shrink-0" />
+            <span>{errorMsg}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setErrorMsg(null)}
+            className="text-red-600 hover:text-red-900 cursor-pointer p-0.5"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
+
+      {/* Extraction Confirmation Banner */}
+      {lastUploadedDoc && !isUploading && (
+        <div className="p-4 rounded-2xl bg-emerald-50/90 border border-emerald-200 space-y-3 animate-in fade-in duration-200">
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex items-start gap-2.5">
+              <div className="p-1.5 rounded-lg bg-emerald-600 text-white shrink-0 mt-0.5">
+                <CheckCircle2 className="w-4 h-4" />
+              </div>
+              <div className="space-y-0.5">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="text-xs font-bold text-emerald-950">
+                    Document Extracted Successfully
+                  </span>
+                  <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300">
+                    {lastUploadedDoc.extractionMethod === "ocr"
+                      ? "TESSERACT LOCAL OCR"
+                      : lastUploadedDoc.extractionMethod === "docx"
+                      ? "DOCX ENGINE"
+                      : lastUploadedDoc.extractionMethod === "markdown"
+                      ? "MARKDOWN PARSER"
+                      : lastUploadedDoc.extractionMethod === "txt"
+                      ? "TEXT PARSER"
+                      : "NATIVE PDF TEXT"}
+                  </span>
+                </div>
+                <p className="text-[11px] text-emerald-900">
+                  Extracted <span className="font-bold">{lastUploadedDoc.wordCount.toLocaleString()} words</span>
+                  {lastUploadedDoc.pageCount ? ` across ${lastUploadedDoc.pageCount} page${lastUploadedDoc.pageCount > 1 ? "s" : ""}` : ""} from &ldquo;{lastUploadedDoc.name}&rdquo;.
+                </p>
+                {lastUploadedDoc.structuredData?.candidateName && (
+                  <p className="text-[11px] text-emerald-800 font-medium">
+                    Candidate: <span className="font-bold">{lastUploadedDoc.structuredData.candidateName}</span>
+                    {lastUploadedDoc.structuredData.contactInfo.email && ` • ${lastUploadedDoc.structuredData.contactInfo.email}`}
+                  </p>
+                )}
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setLastUploadedDoc(null)}
+              className="text-emerald-700 hover:text-emerald-950 p-1 rounded-lg cursor-pointer"
+              title="Dismiss confirmation"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+
+          <div className="flex items-center gap-2 pt-2 border-t border-emerald-200/70">
+            {onInspectDocument && (
+              <button
+                type="button"
+                onClick={() => onInspectDocument(lastUploadedDoc)}
+                className="px-3.5 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold transition-colors flex items-center gap-1.5 cursor-pointer shadow-xs"
+              >
+                <FileCheck className="w-3.5 h-3.5" />
+                <span>Inspect Extracted Text</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              className="px-3.5 py-1.5 rounded-xl border border-emerald-300 bg-white hover:bg-emerald-50 text-emerald-900 text-xs font-semibold transition-colors cursor-pointer"
+            >
+              Upload Another
+            </button>
+          </div>
         </div>
       )}
     </div>

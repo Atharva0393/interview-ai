@@ -51,7 +51,7 @@ export default function ResumePage() {
     const savedAnalysis = loadSavedProfileAnalysis();
 
     // Only display analysis if a resume document actually exists and has content
-    if (resumeDoc && resumeDoc.wordCount >= 15 && savedAnalysis) {
+    if (resumeDoc && resumeDoc.wordCount >= 5 && savedAnalysis) {
       setAnalysis(savedAnalysis);
       if (savedAnalysis.detectedSkills?.length > 0) {
         setSkills(savedAnalysis.detectedSkills);
@@ -68,7 +68,7 @@ export default function ResumePage() {
     setDocuments(updated);
 
     if (doc.role === "candidate_resume") {
-      if (doc.wordCount < 15 || doc.status === "requires_ocr" || doc.status === "insufficient_content") {
+      if (doc.wordCount < 5 || doc.status === "requires_ocr" || doc.status === "insufficient_content") {
         setAnalysis(null);
         clearProfileAnalysis();
         addToast(
@@ -153,21 +153,21 @@ export default function ResumePage() {
 
   const resumeDoc = documents.find((d) => d.role === "candidate_resume");
   const hasInsufficientResume = Boolean(
-    resumeDoc && (resumeDoc.wordCount < 15 || resumeDoc.status === "insufficient_content" || resumeDoc.status === "requires_ocr")
+    resumeDoc && (resumeDoc.wordCount < 5 || resumeDoc.status === "insufficient_content" || resumeDoc.status === "requires_ocr")
   );
 
   return (
     <AppShell>
       <div className="space-y-8 max-w-7xl mx-auto animate-in fade-in duration-300">
         {/* Top Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-stone-200 pb-6">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-6">
           <div>
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-900 text-white text-xs font-semibold mb-2">
-              <Sparkles className="w-3.5 h-3.5 fill-current text-stone-200" />
-              <span>Step 1: Multi-Role Document Upload & AI Analysis</span>
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-sky-100 text-[#0879C9] text-xs font-bold uppercase tracking-wider mb-2">
+              <Sparkles className="w-3.5 h-3.5 fill-current" />
+              <span>Step 1: Document Upload & AI Profiling</span>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
-              Build Your Candidate Profile & Knowledge Base
+            <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black text-slate-900 tracking-tight">
+              Candidate Profile & Knowledge Base
             </h1>
             <p className="text-xs sm:text-sm text-slate-500 mt-1">
               Upload resumes, job descriptions, and reference documents to power real-time AI interview preparation.
@@ -175,11 +175,11 @@ export default function ResumePage() {
           </div>
 
           {/* Quick Action Info Badge */}
-          <div className="flex items-center gap-3 bg-white border border-stone-200 px-4 py-2.5 rounded-xl shrink-0 shadow-2xs">
+          <div className="flex items-center gap-3 bg-white border border-slate-200 px-4 py-2.5 rounded-2xl shrink-0 shadow-sm">
             <div className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
             <div className="text-xs">
               <span className="text-slate-500 font-medium">Documents Indexed: </span>
-              <span className="text-slate-900 font-bold">{documents.length} Files</span>
+              <span className="text-slate-900 font-black">{documents.length} Files</span>
             </div>
           </div>
         </div>
@@ -191,6 +191,7 @@ export default function ResumePage() {
             <DocumentUploader
               defaultRole="candidate_resume"
               onDocumentProcessed={handleDocumentProcessed}
+              onInspectDocument={(doc) => setInspectDoc(doc)}
             />
 
             {/* Document Registry List */}
@@ -338,6 +339,33 @@ export default function ResumePage() {
                   </div>
                 </div>
 
+                {/* Candidate Contact & Identity Header if Structured */}
+                {(resumeDoc.structuredData?.candidateName || resumeDoc.structuredData?.contactInfo?.email) && (
+                  <div className="p-3.5 rounded-xl bg-sky-50 border border-sky-100 flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <div className="flex items-center gap-2">
+                      <span className="font-bold text-[#092C4C]">
+                        {resumeDoc.structuredData.candidateName || "Candidate"}
+                      </span>
+                      {resumeDoc.structuredData.contactInfo.email && (
+                        <span className="text-slate-600 font-mono text-[11px]">
+                          ({resumeDoc.structuredData.contactInfo.email})
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-3 text-[11px] text-slate-600">
+                      {resumeDoc.structuredData.contactInfo.phone && (
+                        <span>{resumeDoc.structuredData.contactInfo.phone}</span>
+                      )}
+                      {resumeDoc.structuredData.contactInfo.github && (
+                        <span className="font-mono text-slate-700">{resumeDoc.structuredData.contactInfo.github}</span>
+                      )}
+                      {resumeDoc.structuredData.contactInfo.linkedin && (
+                        <span className="font-mono text-[#0879C9]">{resumeDoc.structuredData.contactInfo.linkedin}</span>
+                      )}
+                    </div>
+                  </div>
+                )}
+
                 {/* Extracted Profile Details Grid */}
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   <div className="p-4 rounded-xl bg-stone-50 border border-stone-200 space-y-1">
@@ -484,20 +512,20 @@ export default function ResumePage() {
         <DocumentPreviewModal doc={inspectDoc} onClose={() => setInspectDoc(null)} />
 
         {/* Primary Action CTA Footer */}
-        <div className="p-6 rounded-2xl bg-white border border-stone-200/80 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-2xs">
+        <div className="p-6 sm:p-8 rounded-3xl bg-white border border-slate-200/90 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-sm">
           <div className="space-y-1">
-            <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
+            <h3 className="text-base font-extrabold text-slate-900 flex items-center gap-2">
               <CheckCircle2 className="w-4 h-4 text-emerald-600" />
               Candidate Profile & Knowledge Base Ready
             </h3>
             <p className="text-xs text-slate-500 font-normal">
-              Proceed to generate personalized grounded questions and review pre-session interview plans.
+              Proceed to generate role-calibrated questions and review pre-session interview plans.
             </p>
           </div>
 
           <Link
             href="/interview/setup"
-            className="w-full sm:w-auto px-8 py-3.5 rounded-xl bg-slate-900 hover:bg-black text-white text-xs font-bold shadow-xs hover:scale-[1.01] active:scale-[0.99] transition-all flex items-center justify-center gap-2 cursor-pointer shrink-0"
+            className="w-full sm:w-auto px-8 py-3.5 rounded-full bg-[#C7FF4D] hover:bg-[#D6FF73] text-[#092C4C] text-xs font-black shadow-md hover:scale-[1.02] active:scale-[0.98] transition-all flex items-center justify-center gap-2 cursor-pointer shrink-0"
           >
             <span>Continue to Question Generation & Setup</span>
             <ArrowRight className="w-4 h-4" />

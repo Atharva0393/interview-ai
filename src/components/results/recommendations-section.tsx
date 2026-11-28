@@ -1,11 +1,29 @@
 "use client";
 
-import React from "react";
+import React, { useState, useEffect } from "react";
 import Link from "next/link";
-import { Sparkles, ArrowRight, Layers, FolderGit2, MessageSquare, RotateCcw } from "lucide-react";
+import { Sparkles, ArrowRight, Layers, FolderGit2, MessageSquare, RotateCcw, Brain, ShieldAlert } from "lucide-react";
+import { loadSavedSessionResult } from "@/lib/storage-service";
+import { SessionResultReport } from "@/lib/types";
 
 export function RecommendationsSection() {
-  const recommendations = [
+  const [result] = useState<SessionResultReport | null>(() => {
+    if (typeof window !== "undefined") {
+      return loadSavedSessionResult();
+    }
+    return null;
+  });
+
+  interface RecommendationItem {
+    priority: string;
+    title: string;
+    desc: string;
+    icon: any;
+    actionText?: string;
+    actionHref?: string;
+  }
+
+  const defaultRecs: RecommendationItem[] = [
     {
       priority: "Priority 1",
       title: "Practice Structured Answers",
@@ -24,10 +42,23 @@ export function RecommendationsSection() {
       desc: "Explain complex concepts aloud using simple, structured language.",
       icon: MessageSquare,
     },
+  ];
+
+  const recommendations: RecommendationItem[] = result?.learningPlan && result.learningPlan.length > 0
+    ? result.learningPlan.slice(0, 3).map((item, idx) => ({
+        priority: `Priority ${idx + 1} (${item.priority})`,
+        title: item.topic,
+        desc: item.reason,
+        icon: idx === 0 ? Brain : idx === 1 ? ShieldAlert : Layers,
+      }))
+    : defaultRecs;
+
+  const finalRecommendations: RecommendationItem[] = [
+    ...recommendations,
     {
-      priority: "Priority 4",
+      priority: `Priority ${recommendations.length + 1}`,
       title: "Run Another Mock Interview",
-      desc: "Apply these insights in another simulated interview session and compare your progress.",
+      desc: `Apply these insights in another simulated ${result?.role || "technical"} session and measure score improvement.`,
       icon: RotateCcw,
       actionText: "Start Session",
       actionHref: "/interview/setup",
@@ -48,11 +79,11 @@ export function RecommendationsSection() {
       </div>
 
       <div className="space-y-4">
-        {recommendations.map((rec) => {
+        {finalRecommendations.map((rec) => {
           const Icon = rec.icon;
           return (
             <div
-              key={rec.priority}
+              key={rec.priority + rec.title}
               className="p-5 rounded-2xl bg-stone-50 border border-stone-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4 group hover:border-slate-400 transition-colors"
             >
               <div className="flex items-start gap-4">

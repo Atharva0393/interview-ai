@@ -1,11 +1,19 @@
 "use client";
 
-import React from "react";
-import { CheckCircle2, Download, Calendar, Clock, Briefcase, Layers, Sliders } from "lucide-react";
+import React, { useState, useEffect } from "react";
+import { CheckCircle2, Download, Calendar, Clock, Briefcase, Layers, Sliders, AlertCircle } from "lucide-react";
 import { useToast } from "@/components/ui/toast";
+import { loadSavedSessionResult } from "@/lib/storage-service";
+import { SessionResultReport } from "@/lib/types";
 
 export function ResultsHeader() {
   const { showToast } = useToast();
+  const [result] = useState<SessionResultReport | null>(() => {
+    if (typeof window !== "undefined") {
+      return loadSavedSessionResult();
+    }
+    return null;
+  });
 
   const handleDownloadClick = () => {
     showToast(
@@ -14,6 +22,13 @@ export function ResultsHeader() {
       "success"
     );
   };
+
+  const role = result?.role || "Frontend Developer";
+  const seniority = result?.targetSeniority || result?.difficulty || "Intermediate";
+  const totalQuestions = result?.totalQuestionsCount || (result?.evaluations?.length ?? 5);
+  const answered = result?.questionsAnsweredCount ?? totalQuestions;
+  const skipped = result?.questionsSkippedCount ?? 0;
+  const isFallback = result?.evaluationStatus === "fallback";
 
   return (
     <div className="space-y-4 border-b border-stone-200 pb-6 relative">
@@ -24,9 +39,19 @@ export function ResultsHeader() {
             <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
             <span>Interview Analysis Complete</span>
           </span>
-          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-stone-100 border border-stone-200 text-[10px] font-mono text-slate-500">
-            Simulated Analysis • Frontend Prototype
+          <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full border text-[10px] font-mono ${
+            isFallback
+              ? "bg-amber-50 border-amber-200 text-amber-700 font-semibold"
+              : "bg-sky-50 border-sky-200 text-sky-800 font-semibold"
+          }`}>
+            {isFallback ? "Role-Calibrated Heuristic Evaluation" : "AI Evaluated Analysis"}
           </span>
+          {skipped > 0 && (
+            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-rose-50 border border-rose-200 text-[10px] font-semibold text-rose-700">
+              <AlertCircle className="w-3 h-3 text-rose-600" />
+              <span>{skipped} question{skipped > 1 ? "s" : ""} skipped</span>
+            </span>
+          )}
         </div>
 
         {/* Download Action with Toast */}
@@ -45,31 +70,27 @@ export function ResultsHeader() {
           Your Interview Performance Report
         </h1>
         <p className="text-xs sm:text-sm text-slate-500 font-normal mt-1 leading-relaxed">
-          Here is a complete breakdown of your interview performance. Review these scores alongside your personalized growth recommendations, and track your readiness improvements over time in your History tab.
+          Here is a complete breakdown of your interview performance for <strong className="text-slate-800">{role}</strong>. Review these scores alongside your personalized growth recommendations, and track your readiness improvements over time.
         </p>
       </div>
 
-      {/* Compact Context Metadata Row */}
+      {/* Dynamic Context Metadata Row */}
       <div className="flex flex-wrap items-center gap-3 pt-2 text-xs font-bold text-slate-800">
         <span className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-stone-200 shadow-2xs">
           <Briefcase className="w-3.5 h-3.5 text-slate-900" />
-          Frontend Developer
-        </span>
-        <span className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-stone-200 shadow-2xs">
-          <Layers className="w-3.5 h-3.5 text-slate-900" />
-          Mixed Interview
+          {role}
         </span>
         <span className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-stone-200 shadow-2xs">
           <Sliders className="w-3.5 h-3.5 text-slate-900" />
-          Intermediate
+          {seniority}
         </span>
         <span className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-stone-200 shadow-2xs">
-          <Clock className="w-3.5 h-3.5 text-slate-900" />
-          20 Minutes (10 Questions)
+          <Layers className="w-3.5 h-3.5 text-slate-900" />
+          {totalQuestions} Questions ({answered} Answered{skipped > 0 ? `, ${skipped} Skipped` : ""})
         </span>
         <span className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-stone-200 text-slate-500 font-medium shadow-2xs">
           <Calendar className="w-3.5 h-3.5" />
-          Completed Today
+          {result?.date ? new Date(result.date).toLocaleDateString() : "Completed Today"}
         </span>
       </div>
     </div>

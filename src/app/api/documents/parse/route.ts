@@ -7,10 +7,13 @@ import {
   chunkDocumentText,
   normalizeDocumentText,
   countWords,
+  extractStructuredResumeData,
 } from "@/lib/document-processing";
 import { DocumentRole, DocumentParseResponse } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
+export const runtime = "nodejs";
+export const maxDuration = 60;
 
 export async function POST(req: Request) {
   try {
@@ -18,6 +21,7 @@ export async function POST(req: Request) {
     const file = formData.get("file") as File | null;
     const role = (formData.get("role") as DocumentRole) || "knowledge_base";
     const interviewId = (formData.get("interviewId") as string) || undefined;
+    const userId = (formData.get("userId") as string) || undefined;
 
     if (!file) {
       const response: DocumentParseResponse = {
@@ -49,6 +53,7 @@ export async function POST(req: Request) {
     let requiresOcr = false;
     let processingStatus: DocumentParseResponse["processingStatus"] = "success";
     let errorMessage: string | undefined = undefined;
+    let structuredData: any = undefined;
 
     const extension = "." + file.name.split(".").pop()?.toLowerCase();
 
@@ -60,8 +65,17 @@ export async function POST(req: Request) {
       pageCount = pdfRes.pageCount;
       requiresOcr = pdfRes.requiresOcr;
       errorMessage = pdfRes.error;
+      structuredData = pdfRes.structuredData;
 
-      if (pdfRes.status === "success") {
+      if (pdfRes.status === "encrypted") {
+        const response: DocumentParseResponse = {
+          success: false,
+          processingStatus: "unsupported",
+          errorCode: "ENCRYPTED_PDF",
+          errorMessage: pdfRes.error || "This PDF is password-protected or encrypted. Please upload an unencrypted document.",
+        };
+        return NextResponse.json(response, { status: 400 });
+      } else if (pdfRes.status === "success") {
         processingStatus = "success";
       } else if (pdfRes.status === "ocr_completed") {
         processingStatus = "ocr_completed";
@@ -80,9 +94,11 @@ export async function POST(req: Request) {
       try {
         const result = await mammoth.extractRawText({ buffer: fileBuffer });
         extractedText = normalizeDocumentText(result.value || "");
-        processingStatus = countWords(extractedText) >= 15 ? "success" : "empty";
+        processingStatus = countWords(extractedText) >= 5 ? "success" : "empty";
         if (processingStatus === "empty") {
           errorMessage = "No usable text found in DOCX file.";
+        } else if (role === "candidate_resume") {
+          structuredData = extractStructuredResumeData(extractedText);
         }
       } catch (docxErr: any) {
         console.error("DOCX extraction error:", docxErr);
@@ -98,9 +114,11 @@ export async function POST(req: Request) {
       // .txt, .md, plain text
       extractionMethod = extension === ".md" ? "markdown" : "txt";
       extractedText = normalizeDocumentText(fileBuffer.toString("utf-8"));
-      processingStatus = countWords(extractedText) >= 15 ? "success" : "empty";
+      processingStatus = countWords(extractedText) >= 5 ? "success" : "empty";
       if (processingStatus === "empty") {
         errorMessage = "Text file contains empty or insufficient content.";
+      } else if (role === "candidate_resume") {
+        structuredData = extractStructuredResumeData(extractedText);
       }
     }
 
@@ -118,8 +136,10 @@ export async function POST(req: Request) {
           statusOverride: requiresOcr ? "requires_ocr" : "insufficient_content",
           errorMessage: errorMessage || "Document contains zero extractable words.",
           interviewId,
+          userId,
           extractionMethod,
           pageCount,
+          isActive: false,
         }
       );
 
@@ -142,8 +162,9 @@ export async function POST(req: Request) {
     }
 
     // 4. Successful document construction
+    // Do not reject short valid resumes
     const statusOverride =
-      extractionMethod === "ocr" ? "ocr_completed" : wordCount >= 15 ? "indexed" : "insufficient_content";
+      extractionMethod === "ocr" ? "ocr_completed" : wordCount >= 5 ? "indexed" : "insufficient_content";
 
     const processedDoc = createProcessedDocument(
       docId,
@@ -152,10 +173,13 @@ export async function POST(req: Request) {
       extractedText,
       {
         statusOverride,
-        errorMessage: wordCount < 15 ? "Document contains minimal text. More content recommended for AI interview context." : undefined,
+        errorMessage: wordCount < 5 ? "Document contains minimal text. More content recommended for AI interview context." : undefined,
         interviewId,
+        userId,
+        isActive: true,
         extractionMethod,
         pageCount,
+        structuredData,
       }
     );
 
@@ -172,6 +196,7 @@ export async function POST(req: Request) {
       processingStatus: extractionMethod === "ocr" ? "ocr_completed" : "success",
       document: processedDoc,
       passages,
+      structuredData,
     };
 
     return NextResponse.json(response);

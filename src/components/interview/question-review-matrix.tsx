@@ -10,6 +10,9 @@ interface QuestionReviewMatrixProps {
   onRegenerateAll?: () => void;
   isGenerating?: boolean;
   isLoading?: boolean;
+  targetRole?: string;
+  difficulty?: string;
+  generationSource?: "gemini" | "fallback";
   className?: string;
 }
 
@@ -19,9 +22,13 @@ export function QuestionReviewMatrix({
   onRegenerateAll,
   isGenerating = false,
   isLoading = false,
+  targetRole,
+  difficulty,
+  generationSource,
   className = "",
 }: QuestionReviewMatrixProps) {
   const activeLoading = isGenerating || isLoading;
+  const isAi = generationSource === "gemini" || Boolean(questions[0]?.isAiGenerated);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editText, setEditText] = useState("");
   const [expandedId, setExpandedId] = useState<string | null>(questions[0]?.id || null);
@@ -70,6 +77,8 @@ export function QuestionReviewMatrix({
       suggestedFollowUps: ["Can you elaborate on trade-offs?"],
       isApproved: true,
       isCustom: true,
+      isAiGenerated: false,
+      source: "fallback",
     };
 
     onQuestionsChange([...questions, newQ]);
@@ -82,14 +91,36 @@ export function QuestionReviewMatrix({
       {/* Matrix Header Controls */}
       <div className="p-5 rounded-2xl bg-white border border-stone-200/80 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <span className="font-extrabold text-sm text-slate-900">Personalized Question Plan</span>
             <span className="px-2 py-0.5 rounded-full bg-slate-900 text-white text-[10px] font-bold">
               {questions.filter((q) => q.isApproved !== false).length} Approved
             </span>
+            {targetRole && (
+              <span className="px-2 py-0.5 rounded-full bg-stone-100 text-slate-800 border border-stone-300 text-[10px] font-bold">
+                {targetRole} {difficulty ? `• ${difficulty}` : ""}
+              </span>
+            )}
+            {activeLoading ? (
+              <span className="px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 text-[10px] font-bold flex items-center gap-1.5">
+                <RefreshCw className="w-3 h-3 animate-spin text-amber-700" />
+                Generating...
+              </span>
+            ) : isAi ? (
+              <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 text-[10px] font-bold flex items-center gap-1.5">
+                <Sparkles className="w-3 h-3 text-emerald-600 fill-current" />
+                Gemini AI Generated
+              </span>
+            ) : (
+              <span className="px-2.5 py-0.5 rounded-full bg-stone-100 text-stone-700 border border-stone-300 text-[10px] font-bold flex items-center gap-1">
+                Role-Calibrated Fallback
+              </span>
+            )}
           </div>
-          <p className="text-xs text-slate-500 font-normal mt-0.5">
-            Grounded in uploaded resume, target job description, and knowledge passages. Review, edit, or add custom questions before starting.
+          <p className="text-xs text-slate-500 font-normal mt-1">
+            {isAi
+              ? "Grounded in uploaded resume, selected role, and domain competencies via Gemini 2.5 Flash."
+              : `Curated engineering blueprint questions calibrated specifically for ${targetRole || "the target role"}.`}
           </p>
         </div>
 
@@ -98,11 +129,11 @@ export function QuestionReviewMatrix({
             <button
               type="button"
               onClick={onRegenerateAll}
-              disabled={isGenerating}
+              disabled={activeLoading}
               className="px-3.5 py-2 rounded-xl border border-stone-200 bg-white hover:bg-stone-100 text-slate-800 text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
             >
-              <RefreshCw className={`w-3.5 h-3.5 text-slate-700 ${isGenerating ? "animate-spin" : ""}`} />
-              <span>Regenerate AI Questions</span>
+              <RefreshCw className={`w-3.5 h-3.5 text-slate-700 ${activeLoading ? "animate-spin" : ""}`} />
+              <span>{activeLoading ? "Generating..." : "Regenerate Questions"}</span>
             </button>
           )}
 
@@ -116,6 +147,16 @@ export function QuestionReviewMatrix({
           </button>
         </div>
       </div>
+
+      {/* Explicit Fallback Warning Banner */}
+      {!activeLoading && !isAi && questions.length > 0 && (
+        <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 flex items-start gap-3 text-amber-900">
+          <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+          <div className="text-xs leading-relaxed">
+            <span className="font-bold">Fallback Mode Active:</span> These questions are using role-calibrated fallback blueprints because Gemini AI could not be reached (e.g., missing <code className="font-mono bg-amber-100 px-1 rounded">GEMINI_API_KEY</code>, Free Tier quota exceeded, or temporary API unavailability). Check server logs for details.
+          </div>
+        </div>
+      )}
 
       {/* Add Custom Question Form Modal */}
       {showAddModal && (
@@ -179,9 +220,17 @@ export function QuestionReviewMatrix({
                       <span className="text-[11px] font-semibold text-slate-600 truncate">
                         Target: {q.competency}
                       </span>
-                      {q.isCustom && (
-                        <span className="px-2 py-0.5 text-[9px] font-bold rounded bg-emerald-50 text-emerald-800 border border-emerald-200">
+                      {q.isCustom ? (
+                        <span className="px-2 py-0.5 text-[9px] font-bold rounded bg-amber-50 text-amber-800 border border-amber-200">
                           Custom Question
+                        </span>
+                      ) : q.isAiGenerated ? (
+                        <span className="px-2 py-0.5 text-[9px] font-bold rounded bg-emerald-50 text-emerald-800 border border-emerald-200">
+                          Gemini AI
+                        </span>
+                      ) : (
+                        <span className="px-2 py-0.5 text-[9px] font-bold rounded bg-stone-100 text-stone-700 border border-stone-200">
+                          Role Fallback
                         </span>
                       )}
                     </div>

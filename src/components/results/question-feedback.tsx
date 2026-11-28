@@ -17,47 +17,81 @@ import { SessionResultReport } from "@/lib/types";
 
 export function QuestionFeedback() {
   const [selectedFilter, setSelectedFilter] = useState<string>("All");
-  const [expandedId, setExpandedId] = useState<string | null>(null);
-  const [sessionReport, setSessionReport] = useState<SessionResultReport | null>(null);
-
-  useEffect(() => {
-    const saved = loadSavedSessionResult();
-    if (saved) {
-      setSessionReport(saved);
-      if (saved.questionAnalytics && saved.questionAnalytics.length > 0) {
-        setExpandedId(saved.questionAnalytics[0].questionId);
-      } else {
-        setExpandedId("q-1");
-      }
-    } else {
-      setExpandedId("q-1");
+  const [sessionReport] = useState<SessionResultReport | null>(() => {
+    if (typeof window !== "undefined") {
+      return loadSavedSessionResult();
     }
-  }, []);
+    return null;
+  });
+  const [expandedId, setExpandedId] = useState<string | null>(() => {
+    if (typeof window !== "undefined") {
+      const saved = loadSavedSessionResult();
+      if (saved?.questionAnalytics && saved.questionAnalytics.length > 0) {
+        return saved.questionAnalytics[0].questionId;
+      }
+    }
+    return "q-1";
+  });
 
   // Use real evaluated questions if present, or fallback to mock data
   const hasRealQuestions = Boolean(
-    sessionReport?.questionAnalytics && sessionReport.questionAnalytics.length > 0
+    (sessionReport?.questionAnalytics && sessionReport.questionAnalytics.length > 0) ||
+    (sessionReport?.evaluations && sessionReport.evaluations.length > 0)
   );
 
   const displayQuestions = hasRealQuestions
-    ? sessionReport!.questionAnalytics!.map((item) => ({
-        id: item.questionId,
-        number: item.questionNumber,
-        category: (item.evaluation?.technicalScore ? "Technical" : "General") as string,
-        subcategory: "Role Evaluation",
-        question: item.questionText,
-        transcript: item.transcript || "No transcript recorded.",
-        score: item.evaluation?.score ?? 82,
-        relevance: item.evaluation?.technicalScore ?? 84,
-        clarity: item.evaluation?.communicationScore ?? 82,
-        confidenceScore: item.evaluation?.confidenceScore ?? 80,
-        feedbackNote: item.evaluation?.feedback || "Structured response delivered.",
-        strengthNote: item.evaluation?.keyPointsCovered?.join("; ") || "Clear technical reasoning.",
-        improvementNote: item.evaluation?.improvementTip || "Quantify metric outcomes with STAR.",
-        speechMetrics: item.speechMetrics,
-        gazeMetrics: item.gazeMetrics,
-        isReal: true,
-      }))
+    ? (sessionReport?.questionAnalytics && sessionReport.questionAnalytics.length > 0
+        ? sessionReport.questionAnalytics.map((item) => {
+            const ev = item.evaluation;
+            const isSkipped = Boolean(ev?.isSkipped || (!item.transcript && ev?.score === 0));
+            return {
+              id: item.questionId,
+              number: item.questionNumber,
+              category: (ev?.category || "Technical") as string,
+              subcategory: "Role Evaluation",
+              question: item.questionText,
+              transcript: isSkipped ? "(Candidate skipped this question)" : (item.transcript || "No transcript recorded."),
+              score: isSkipped ? 0 : (ev?.score ?? 0),
+              relevance: isSkipped ? 0 : (ev?.relevanceScore ?? ev?.technicalScore ?? 0),
+              clarity: isSkipped ? 0 : (ev?.communicationScore ?? 0),
+              confidenceScore: isSkipped ? 0 : (ev?.confidenceScore ?? 0),
+              feedbackNote: ev?.feedback || (isSkipped ? "Question was skipped by candidate." : "Response recorded."),
+              strengthNote: ev?.keyPointsCovered && ev.keyPointsCovered.length > 0
+                ? ev.keyPointsCovered.join("; ")
+                : (isSkipped ? "None (Question skipped)" : "Response submitted"),
+              improvementNote: ev?.improvementTip || "Review the recommended topics and trade-offs.",
+              strongerAnswerExample: ev?.strongerAnswerExample,
+              isSkipped,
+              starEvaluation: ev?.starEvaluation,
+              speechMetrics: item.speechMetrics,
+              gazeMetrics: item.gazeMetrics,
+              isReal: true,
+            };
+          })
+        : (sessionReport?.evaluations || []).map((ev, idx) => {
+            const isSkipped = Boolean(ev.isSkipped || ev.score === 0);
+            return {
+              id: ev.questionId || `q-${idx + 1}`,
+              number: idx + 1,
+              category: (ev.category || "Technical") as string,
+              subcategory: "Role Evaluation",
+              question: ev.questionText,
+              transcript: isSkipped ? "(Candidate skipped this question)" : (ev.candidateAnswer || "Answer recorded."),
+              score: isSkipped ? 0 : ev.score,
+              relevance: isSkipped ? 0 : (ev.relevanceScore ?? ev.technicalScore ?? 0),
+              clarity: isSkipped ? 0 : ev.communicationScore,
+              confidenceScore: isSkipped ? 0 : ev.confidenceScore,
+              feedbackNote: ev.feedback,
+              strengthNote: ev.keyPointsCovered?.join("; ") || "Point covered",
+              improvementNote: ev.improvementTip,
+              strongerAnswerExample: ev.strongerAnswerExample,
+              isSkipped,
+              starEvaluation: ev.starEvaluation,
+              speechMetrics: undefined,
+              gazeMetrics: undefined,
+              isReal: true,
+            };
+          }))
     : MOCK_DETAILED_RESULTS.map((q) => ({
         id: q.id,
         number: q.number,
@@ -72,6 +106,9 @@ export function QuestionFeedback() {
         feedbackNote: q.feedbackNote,
         strengthNote: q.strengthNote,
         improvementNote: q.improvementNote,
+        strongerAnswerExample: undefined as string | undefined,
+        isSkipped: false,
+        starEvaluation: undefined,
         speechMetrics: undefined,
         gazeMetrics: undefined,
         isReal: false,
@@ -127,9 +164,11 @@ export function QuestionFeedback() {
           const isExpanded = expandedId === q.id;
 
           const scoreBadgeColor =
-            q.score >= 85
+            q.isSkipped || q.score === 0
+              ? "bg-rose-50 text-rose-700 border-rose-200"
+              : q.score >= 85
               ? "bg-emerald-50 text-emerald-800 border-emerald-200"
-              : q.score >= 80
+              : q.score >= 70
               ? "bg-stone-100 text-slate-900 border-stone-300"
               : "bg-amber-50 text-amber-800 border-amber-200";
 
@@ -153,6 +192,11 @@ export function QuestionFeedback() {
                       <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-900 text-white">
                         {q.category}
                       </span>
+                      {q.isSkipped && (
+                        <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-rose-100 text-rose-800 border border-rose-200">
+                          Skipped
+                        </span>
+                      )}
                       <span className="text-[11px] text-slate-500 font-medium hidden sm:inline-block">
                         {q.subcategory}
                       </span>
@@ -171,7 +215,7 @@ export function QuestionFeedback() {
 
                 <div className="flex items-center gap-3 shrink-0">
                   <div className={`px-3 py-1 rounded-xl border text-xs font-extrabold ${scoreBadgeColor}`}>
-                    {q.score}% Score
+                    {q.isSkipped ? "0% Skipped" : `${q.score}% Score`}
                   </div>
 
                   <div className="p-1 rounded-lg text-slate-400 group-hover:text-slate-700">
@@ -292,6 +336,13 @@ export function QuestionFeedback() {
                         </div>
                       </div>
                     </div>
+
+                    {q.strongerAnswerExample && (
+                      <div className="p-3 rounded-lg bg-sky-50 border border-sky-200 text-xs text-sky-950 font-normal mt-2">
+                        <strong className="block font-bold text-sky-900 mb-0.5">Model Answer Blueprint:</strong>
+                        <p className="text-slate-700 leading-relaxed">{q.strongerAnswerExample}</p>
+                      </div>
+                    )}
                   </div>
                 </div>
               )}

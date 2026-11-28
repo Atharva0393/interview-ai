@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ComponentPropsWithoutRef, type CSSProperties, type PointerEvent } from "react";
+import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 
 const DEFAULT_HREF = "#";
@@ -21,6 +22,7 @@ export interface ArrowFillButtonOwnProps {
   hoverArrowColor?: string;
   animationDuration?: number;
   fillOnHover?: boolean;
+  showArrow?: boolean;
 }
 
 export type ArrowFillButtonProps = ArrowFillButtonOwnProps & Omit<ComponentPropsWithoutRef<'a'>, keyof ArrowFillButtonOwnProps>;
@@ -41,6 +43,7 @@ function ArrowFillButton({
 
   arrowColor,
   hoverArrowColor,
+  showArrow = false,
 
   ...props
 }: ArrowFillButtonProps) {
@@ -139,10 +142,36 @@ function ArrowFillButton({
     clearPressedState();
   };
 
+  if (!showArrow) {
+    const isLightBg = bgColor === "#ffffff" || bgColor === "#fff" || bgColor === "white" || bgColor === "#f5f4f1";
+    return (
+      <Link
+        href={href}
+        {...(props as any)}
+        data-pressed={isPressed ? "true" : "false"}
+        onPointerDown={handlePointerDown}
+        onPointerUp={handlePointerUp}
+        onPointerCancel={handlePointerCancel}
+        className={`group relative inline-flex h-11 sm:h-12 w-fit min-w-fit max-w-none cursor-pointer items-center justify-center overflow-hidden rounded-full border px-7 sm:px-8 whitespace-nowrap font-semibold text-xs sm:text-sm leading-none transition-all duration-200 hover:scale-[1.02] active:scale-[0.98] shadow-xs ${
+          isLightBg
+            ? "border-stone-300 hover:bg-stone-100 hover:border-stone-400"
+            : "border-transparent hover:bg-black hover:border-black"
+        } ${className}`}
+        style={{
+          backgroundColor: bgColor,
+          color: textColor,
+          borderColor: isLightBg ? undefined : bgColor,
+        }}
+      >
+        <span className="relative z-1 pb-px">{btnText}</span>
+      </Link>
+    );
+  }
+
   return (
-    <a
+    <Link
       href={href}
-      {...props}
+      {...(props as any)}
       data-pressed={isPressed ? "true" : "false"}
       onPointerDown={handlePointerDown}
       onPointerUp={handlePointerUp}
@@ -214,7 +243,7 @@ function ArrowFillButton({
           strokeWidth={1.8}
         />
       </span>
-    </a>
+    </Link>
   );
 }
 

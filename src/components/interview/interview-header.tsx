@@ -20,7 +20,6 @@ export function InterviewHeader({
   onTogglePause,
   onOpenEndModal,
 }: InterviewHeaderProps) {
-  // Format seconds into MM:SS
   const formatTime = (secs: number) => {
     const mins = Math.floor(secs / 60);
     const remainder = secs % 60;
@@ -28,23 +27,23 @@ export function InterviewHeader({
   };
 
   return (
-    <div className="p-4 sm:p-5 rounded-2xl bg-white border border-stone-200/80 shadow-2xs flex flex-col sm:flex-row items-center justify-between gap-4">
+    <div className="p-4 sm:p-5 rounded-3xl bg-white border border-slate-200/90 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-4">
       {/* Question Counter & Status */}
       <div className="flex items-center gap-3">
-        <div className="w-9 h-9 rounded-xl bg-slate-900 text-white flex items-center justify-center font-bold shrink-0">
-          <Video className="w-4 h-4" />
+        <div className="w-10 h-10 rounded-2xl bg-[#092C4C] text-[#C7FF4D] flex items-center justify-center font-bold shrink-0 shadow-xs">
+          <Video className="w-5 h-5" />
         </div>
         <div>
           <div className="flex items-center gap-2">
-            <span className="text-xs font-bold text-slate-900">
+            <span className="text-xs font-black text-slate-900 tracking-tight">
               Question {currentQuestionNumber} of {totalQuestions}
             </span>
-            <span className="px-2 py-0.5 text-[10px] font-bold bg-slate-900 text-white rounded">
-              Live Practice
+            <span className="px-2.5 py-0.5 text-[10px] font-black bg-[#C7FF4D] text-[#092C4C] rounded-full">
+              LIVE SESSION
             </span>
           </div>
-          <p className="text-[11px] text-slate-500 font-normal">
-            Frontend Developer • React & App Router
+          <p className="text-[11px] text-slate-500 font-medium">
+            AI Interview Evaluation & Vocal Telemetry Active
           </p>
         </div>
       </div>
@@ -52,31 +51,38 @@ export function InterviewHeader({
       {/* Timer & Controls */}
       <div className="flex items-center gap-3">
         {/* Countdown Timer */}
-        <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-stone-50 border border-stone-200">
-          <Clock className="w-3.5 h-3.5 text-slate-900" />
-          <span className="font-mono text-xs font-bold text-slate-900">
+        <div className="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#F8FAFC] border border-slate-200">
+          <Clock className="w-3.5 h-3.5 text-[#0879C9]" />
+          <span className="font-mono text-xs font-black text-slate-900">
             {formatTime(timerSeconds)}
           </span>
         </div>
 
-        {/* Pause / Resume Button */}
+        {/* Pause/Resume Button */}
         <button
           onClick={onTogglePause}
-          aria-label={isPaused ? "Resume interview timer" : "Pause interview timer"}
-          className="px-3.5 py-1.5 rounded-xl bg-white hover:bg-stone-50 text-slate-700 text-xs font-bold border border-stone-200 transition-all flex items-center gap-1.5 cursor-pointer shadow-2xs focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:outline-none active:scale-[0.98]"
+          className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold transition-colors cursor-pointer"
         >
-          {isPaused ? <Play className="w-3.5 h-3.5 text-slate-900 fill-current" /> : <Pause className="w-3.5 h-3.5 text-slate-500" />}
-          <span>{isPaused ? "Resume" : "Pause"}</span>
+          {isPaused ? (
+            <>
+              <Play className="w-3 h-3 text-emerald-600 fill-current" />
+              <span>Resume</span>
+            </>
+          ) : (
+            <>
+              <Pause className="w-3 h-3 text-slate-500" />
+              <span>Pause</span>
+            </>
+          )}
         </button>
 
-        {/* End Interview Button */}
+        {/* End Interview */}
         <button
           onClick={onOpenEndModal}
-          aria-label="End session early and process results"
-          className="px-3.5 py-1.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 text-xs font-bold border border-red-200 transition-all flex items-center gap-1.5 cursor-pointer focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:outline-none active:scale-[0.98]"
+          className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-red-200 bg-red-50 hover:bg-red-100 text-red-700 text-xs font-bold transition-colors cursor-pointer"
         >
-          <LogOut className="w-3.5 h-3.5" />
-          <span>End Session</span>
+          <LogOut className="w-3 h-3" />
+          <span>Finish Session</span>
         </button>
       </div>
     </div>
